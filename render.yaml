@@ -6,7 +6,7 @@ services:
     region: singapore
     branch: main
     autoDeploy: true
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @eventranker/backend build
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @eventranker/backend build
     startCommand: pnpm --filter @eventranker/backend start
     healthCheckPath: /api/health
     envVars:
