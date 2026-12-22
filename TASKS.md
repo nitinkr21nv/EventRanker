@@ -1,0 +1,46 @@
+# EventRanker — 40-Day OJT Roadmap & Task Tracker
+
+## Phase 1 · Days 1–5: Foundation & Architecture
+- [x] Inspect workspace and verify installed tools without reinstalling software.
+- [x] Set up pnpm monorepo (`frontend`, `backend`, `supabase`, `docs`) on drive `D:`.
+- [x] Scaffold React + TypeScript + Vite + Tailwind CSS v4 + GSAP foundation UI.
+- [x] Scaffold Node.js + Express + TypeScript API with `GET /api/health`.
+- [x] Design PostgreSQL schema, RLS policies, event lifecycle, dedup keys, and private certificate storage (`0001_initial_schema.sql`).
+- [x] Write `AGENTS.md`, `README.md`, `STATE.md`, `TASKS.md`, `.env.example`, `docs/ARCHITECTURE.md`, and `docs/DESIGN.md`.
+- [x] Run initial frontend build and backend health check. *(Verified: `pnpm typecheck`, `pnpm build`, and `GET /api/health` -> 200 OK `demo-offline`)*
+
+## Phase 2 · Days 6–12: Responsive Frontend, Auth Prep & Core Catalog
+- [x] Verify Supabase connection, 17/17 tables, RLS status, and private 2 MB `certificates` bucket.
+- [x] Build premium responsive frontend (Landing + GSAP Verification Ledger, Discover, Event Details, Login/Register, Student, College, Admin dashboards, 404).
+- [x] Browser review at desktop (1280×800), tablet (768×1024), and mobile (390×844) + fix all reported layout/console issues.
+- [ ] Rename `frontend/.env` keys to `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (manual).
+- [ ] Implement live Supabase Auth (signup/login/logout) and JWT verification middleware in Express.
+- [ ] Implement Express role guards (`student`, `college_admin`, `platform_admin`) and `college_id` tenant scoping.
+
+## Phase 3 · Days 13–19: Multi-Source Discovery & Duplicate Prevention
+- [ ] Implement `discovery_cache` and hard free-tier budget guardrails (`api_usage_logs`).
+- [ ] Integrate Tavily Search API (server-side only) for Unstop, Devpost, Devfolio, Hack2skill, and college websites.
+- [ ] Implement URL normalization, `canonical_url_hash`, `dedup_fingerprint`, and `event_source_links` merging.
+- [ ] Build admin discovery trigger panel with cache-hit and quota visibility.
+
+## Phase 4 · Days 20–25: AI Credibility Verification & Human Review
+- [ ] Integrate Gemini free-tier API (`gemini-2.5-flash`) for structured credibility scoring with cited source evidence.
+- [ ] Route uncertain/suspicious events to `needs_review`.
+- [ ] Build Admin human review queue writing immutable `event_reviews` records.
+- [ ] Add automated fallback to rule-based evidence checks when Gemini quota is exhausted.
+
+## Phase 5 · Days 26–30: Recommendation Engine & Student Dashboard
+- [ ] Implement transparent event ranking from skills, interests, eligibility, location, and preferred modes.
+- [ ] Build Student dashboard: bookmarks, applications/participations, team finder, achievements, participation history.
+- [ ] Implement private certificate upload (SHA-256 checksum, private bucket) and short-lived signed URL viewing.
+- [ ] Verify archived events retain participation records and certificates (`ON DELETE RESTRICT`).
+
+## Phase 6 · Days 31–35: College & Admin Dashboards
+- [ ] Build College dashboard: authorized student roster, publish college hackathons, send notices, approve/reject hackathon & leave requests.
+- [ ] Build Admin dashboard: moderation, API usage & budget meters, source registry, audit log viewer.
+
+## Phase 7 · Days 36–40: Hardening, UI Review, Testing & Submission
+- [ ] Run Impeccable UI review and Hallmark accessibility/responsive sweep.
+- [ ] Verify security hygiene (RLS tests, no exposed keys, signed URL expiry, input validation).
+- [ ] Add end-to-end verification tests for core student, college, and admin flows.
+- [ ] Finalize deployment configuration, OJT report documentation, and demo walkthrough.

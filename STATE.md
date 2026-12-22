@@ -1,0 +1,65 @@
+# EventRanker — Project State & Production-Readiness Audit
+
+**Last Updated:** 2026-12-22
+**Deployment Readiness:** **NOT READY FOR LIVE PRODUCTION** (UI, schema, RLS, and auth/RBAC middleware foundation are verified; live Auth UI, Tavily/Gemini pipelines, and DB-backed CRUD remain to be wired).
+**Runtime Mode:** `demo-offline` (`DEMO_MODE=true` in `backend/.env`; zero fake live data mixed with DB results).
+
+## 1. Verified Infrastructure & Security
+- **Supabase Host:** `bljfppnsdqnclzhtruzy.supabase.co`
+- **Env Hygiene:**
+  - `backend/.env` and `frontend/.env` are both confirmed `.gitignore`d (`git check-ignore`).
+  - `frontend/.env` now uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (`sb_publishable`) — **zero** service-role/Tavily/Gemini keys exposed in browser source.
+  - `backend/.env` has `SUPABASE_URL`, `SUPABASE_ANON_KEY` (`sb_publishable`), `SUPABASE_SERVICE_ROLE_KEY` (`sb_secret`), `TAVILY_API_KEY`, `GEMINI_API_KEY` configured.
+- **Database Schema (`0001_initial_schema.sql`):**
+  - **17/17 tables** live and reachable (all currently at `0` rows — clean unseeded database).
+  - **RLS active:** anonymous reads of `events`, `certificates`, and `audit_logs` all return `200 []`.
+  - **Private Storage Bucket:** `certificates` (`public: false`, `file_size_limit: 2097152` / 2 MB, allowed MIME types: `application/pdf`, `image/png`, `image/jpeg`).
+
+## 2. Critical Fixes Applied in Audit (3D Landing Page Untouched)
+1. **Backend env loading fix** (`backend/src/config/env.ts`): falls back to resolving `backend/.env` relative to the module so running from monorepo root detects Supabase, Tavily, and Gemini correctly.
+2. **Rate limiter middleware** (`backend/src/middleware/rateLimit.ts`): added zero-dependency sliding-window rate limiter (`120 req/min` per IP) on `/api` with standard `429` JSON + `Retry-After`.
+3. **Supabase JWT auth & RBAC middleware** (`backend/src/middleware/auth.ts`): added fail-closed `requireAuth` (verifies Bearer JWT via `/auth/v1/user` and loads role/college from `public.profiles`) and `requireRole(...)` guard.
+4. **Live `/api/v1` endpoints** (`backend/src/routes/v1/index.ts`):
+   - `GET /api/v1/events`: queries live Supabase under RLS using the publishable/anon key.
+   - `GET /api/v1/auth/me`: protected by `requireAuth`.
+   - `GET /api/v1/admin/budgets`: protected by `requireAuth` + `requireRole("platform_admin")` (returns quota caps only, never keys).
+5. **Frontend crash safety** (`frontend/src/components/AppErrorBoundary.tsx` + `frontend/src/App.tsx`): wrapped `<Routes>` so unexpected runtime or lazy-chunk errors never white-screen the app.
+6. **Demo state persistence** (`frontend/src/context/DemoStateContext.tsx`): persisted bookmarks, applications, team posts, notices, student authorization toggles, and review logs in `localStorage` (`eventranker_demo_state_v1`), cleared cleanly by `"Reset demo"`.
+
+## 3. Feature Readiness Matrix
+| Area | Status | Notes |
+| --- | --- | --- |
+| 3D Opportunity Journey landing page (`/`) | Complete | Preserved untouched; lazy-loaded `OpportunityScene` + SVG fallback |
+| Public event discovery (`/discover`, `/events/:slug`) | UI complete (demo fixtures) | Backend `GET /api/v1/events` live against Supabase (0 rows currently) |
+| Authentication (`/login`, `/register`) | Partial | Backend JWT/RBAC middleware ready; frontend still uses demo role preview (needs `@supabase/supabase-js`) |
+| Role-based access (Student / College / Platform Admin) | Partial | Enforced in Postgres RLS (36 policies) + Express `requireRole`; no distinct `organizer` role yet |
+| Real Tavily discovery & dedup | Not implemented | Keys configured in `backend/.env`; `/api/v1/discovery`, `discovery_cache`, and budget logging pending |
+| AI credibility verification (Gemini) | Not implemented | Keys configured in `backend/.env`; scoring pipeline & `event_reviews` API pending |
+| Recommendations & eligibility engine | Demo UI only | Client-side interactive demo ranking works; server-side profile-backed scoring pending |
+| Application tracking, bookmarks, team finder | Demo UI (`localStorage`) | Persists across refresh; needs Postgres CRUD endpoints |
+| College administration & notices/approvals | Demo UI (`localStorage`) | Persists across refresh; needs Postgres CRUD endpoints |
+| Private certificate upload & signed URLs | Bucket ready | Storage bucket & RLS verified; Express upload/signed-URL endpoint pending |
+| Super Admin / platform moderation | Demo UI (`localStorage`) | Review queue & API budget meters UI complete; `/api/v1/admin/budgets` live & protected |
+| Deployment config (`vercel.json` / CI) | Not configured | Deferred until live features are complete (not deployed) |
+
+## 4. Test Results (2026-12-22)
+- **`pnpm typecheck`:** PASS (frontend + backend exit 0)
+- **`pnpm build`:** PASS (`index-fbgVlvZE.js` 414.29 kB / gzip 133.90 kB; lazy `OpportunityScene-CavEmKru.js` 560.00 kB / gzip 140.07 kB; backend `tsc` clean)
+- **Live Backend API Smoke Tests (7/7 PASS):**
+  - `GET /api/health` -> `200` (`supabase: configured`, `tavily: configured`, `gemini: configured`, `mode: demo-offline`)
+  - `GET /api` -> `200`
+  - `GET /api/v1/events` -> `200` (`source: supabase_rls`, `count: 0`)
+  - `GET /api/v1/auth/me` (no token / bad token) -> `401` / `401`
+  - `GET /api/v1/admin/budgets` (no token) -> `401`
+  - `GET /api/nonexistent` -> `404`
+- **Vite SPA Route HTTP Probe (9/9 PASS):** `/`, `/discover`, `/events/civic-grid-open-2027`, `/login`, `/register`, `/student`, `/college`, `/admin`, `/does-not-exist` -> all `200`.
+- **Interactive Chrome DevTools E2E Re-run:** **BLOCKED** — Chrome was not running with remote debugging (`DevToolsActivePort` missing). Previous visual/scroll reviews (desktop `1280×800` & mobile `390×844`) passed with 0 app/WebGL console errors. Re-run once Chrome remote debugging is enabled.
+
+## 5. Remaining Tasks Before Production Launch
+1. Wire `@supabase/supabase-js` in frontend `/login` and `/register` (replace demo role switcher for live mode).
+2. Implement `/api/v1/discovery` (Tavily free tier + `discovery_cache` + `api_usage_logs` budget enforcement + URL normalization/dedup).
+3. Implement Gemini credibility verification service + human review queue API (`event_reviews`).
+4. Implement Postgres-backed CRUD APIs for student applications, bookmarks, team finder, achievements, college notices, approval requests, and private 2 MB certificate upload + signed URLs.
+5. Decide whether to add a separate `organizer` role to `public.user_role` enum or keep external organizers under `college_admin` / discovery.
+6. Replace in-memory rate limiter with Redis/Upstash if scaling beyond one instance.
+7. Run live Chrome DevTools E2E pass (with remote debugging enabled) and add deployment configs (`vercel.json` / `render.yaml`) before deploying.

@@ -1,0 +1,20 @@
+{
+  "name": "eventranker",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AI-powered hackathon discovery, verification, recommendation, and college management platform.",
+  "packageManager": "pnpm@10.26.2",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @eventranker/frontend --filter @eventranker/backend dev",
+    "dev:frontend": "pnpm --filter @eventranker/frontend dev",
+    "dev:backend": "pnpm --filter @eventranker/backend dev",
+    "build": "pnpm --filter @eventranker/frontend build && pnpm --filter @eventranker/backend build",
+    "build:frontend": "pnpm --filter @eventranker/frontend build",
+    "build:backend": "pnpm --filter @eventranker/backend build",
+    "typecheck": "pnpm --filter @eventranker/frontend typecheck && pnpm --filter @eventranker/backend typecheck",
+    "start:backend": "pnpm --filter @eventranker/backend start"
+  }
+}

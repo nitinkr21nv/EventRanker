@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: eventranker-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @eventranker/backend build
+    startCommand: pnpm --filter @eventranker/backend start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "true"
+      - key: CORS_ORIGIN
+        value: https://eventranker.vercel.app,http://localhost:5173
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: TAVILY_DAILY_BUDGET
+        value: "25"
+      - key: TAVILY_MONTHLY_BUDGET
+        value: "750"
+      - key: GEMINI_DAILY_BUDGET
+        value: "50"
+      - key: GEMINI_MONTHLY_BUDGET
+        value: "1000"
+      - key: DISCOVERY_CACHE_TTL_HOURS
+        value: "12"
+      - key: EVENT_ARCHIVE_AFTER_DAYS
+        value: "30"
