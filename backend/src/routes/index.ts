@@ -30,6 +30,8 @@ apiRouter.get("/", (_req, res) => {
       "PATCH /api/v1/college/students/:id/authorize",
       "GET/POST /api/v1/college/notices",
       "GET/PATCH /api/v1/college/approvals",
+      "GET/POST/PATCH /api/v1/organizer/events",
+      "GET /api/v1/organizer/events/:id/reviews",
       "GET /api/v1/auth/me",
       "PATCH /api/v1/profile",
       "GET /api/v1/student/access",

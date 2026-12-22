@@ -40,9 +40,11 @@
 - [x] Wire live Postgres CRUD for bookmarks, applications, team finder, achievements, college notices/approvals, and private 2 MB certificate upload/signed URLs (Phase 7, `11/11 PASS`).
 - [x] Connect `EventDetailPage.tsx` to live `GET /api/v1/events/:slug`, add Opportunity Comparison (up to 3), and wire Grounded Assistant in `StudentDashboard.tsx`.
 
-## Phase 6 · Days 31–35: College & Admin Dashboards
-- [ ] Build College dashboard: authorized student roster, publish college hackathons, send notices, approve/reject hackathon & leave requests.
-- [ ] Build Admin dashboard: moderation, API usage & budget meters, source registry, audit log viewer.
+## Phase 6 · Days 31–35: Organizer, College & Admin Dashboards
+- [x] Build Organizer API (`organizer.ts`) & `OrganizerDashboard.tsx` (`/organizer`, ownership-checked moderation history, cannot self-approve).
+- [x] Connect Organizer submissions to Platform Admin moderation queue & `event_reviews` audit trail.
+- [x] Verify complete 4-role live E2E workflow (`student`, `college_admin`, `organizer`, `platform_admin` — `12/12 PASS`, `0` new API spend).
+- [ ] Switch remaining individual `StudentDashboard` & `CollegeDashboard` tabs from demo state to live API calls when signed in (honest remaining item).
 
 ## Phase 7 · Days 36–40: Hardening, UI Review, Testing & Submission
 - [ ] Run Impeccable UI review and Hallmark accessibility/responsive sweep.

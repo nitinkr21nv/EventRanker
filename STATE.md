@@ -1,7 +1,7 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Current Phase:** **Phase 7 — Live Student & College CRUD, Private Certificates & Comparison (Complete & Verified 11/11)**
+**Current Phase:** **Phase 8 — Organizer Dashboard, Moderation Wiring & 4-Role Live E2E (Complete & Verified 12/12)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
@@ -160,6 +160,30 @@
   - Team finder create & join request: **PASS**.
   - Zero new API spend (`tavily=1/100`, `gemini=1/10`): **PASS**.
   - `pnpm typecheck` & `pnpm build`: **PASS**.
+
+## Phase 8 Completed (Organizer Dashboard, Moderation Integration & 4-Role Live E2E)
+- **Zero External API Spend in Phase 8:**
+  - **Tavily:** `0` calls (cumulative **`1/100`** dev ceiling; **`999/1000`** total plan remaining).
+  - **Gemini:** `0` calls (cumulative **`1/10`** dev ceiling; **`9/10`** remaining).
+- **Organizer Backend API (`backend/src/routes/v1/organizer.ts`):**
+  - `GET /api/v1/organizer/events` (owned events only for organizers).
+  - `POST /api/v1/organizer/events` (forces `verification_status: 'pending'`, `credibility_score: null`, `is_demo: false`, deterministic URL hash & dedup fingerprint).
+  - `PATCH /api/v1/organizer/events/:id` (strips verification fields; Postgres trigger resets edited verified events to `needs_review`).
+  - `GET /api/v1/organizer/events/:id/reviews` (ownership-checked moderation history).
+- **Organizer Dashboard (`frontend/src/pages/OrganizerDashboard.tsx`):**
+  - Route `/organizer` protected by `<ProtectedRoute allowedRoles={["organizer", "platform_admin"]}>`.
+  - Submit official events, track owned moderation status, and view moderator review notes.
+  - Updated `Layout.tsx` nav link + `App.tsx` role guard (removed `organizer` from `/college`).
+- **Phase 8 Real 4-Role Live E2E Results (`12/12 PASS`, temp event & 4 users cleaned up):**
+  - Role isolation: Student->Organizer (`403`), Student->Admin (`403`), Organizer->College (`403`), Organizer->Admin (`403`), College Admin->Admin (`403`): **5/5 PASS**.
+  - Organizer creates event strictly as `pending` (`is_demo=false`): **PASS**.
+  - Organizer self-approval blocked by Postgres trigger (`400`): **PASS**.
+  - Platform Admin sees submission in queue, approves & writes `event_reviews` row: **2/2 PASS**.
+  - Organizer views moderation history for owned event: **PASS**.
+  - Approved event visible in public `GET /api/v1/events`: **PASS**.
+  - Zero new API spend (`tavily=1/100`, `gemini=1/10`): **PASS**.
+  - `pnpm typecheck` & `pnpm build`: **PASS**.
+- **Honest Remaining Frontend Wiring Note:** `StudentDashboard.tsx` and `CollegeDashboard.tsx` individual CRUD tabs still display local demo fixtures while authenticated backend CRUD endpoints (`/api/v1/student/*`, `/api/v1/college/*`, `/api/v1/teams/*`) are fully live and tested.
 
 ## 3. Feature Readiness Matrix
 | Area | Status | Notes |

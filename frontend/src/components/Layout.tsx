@@ -7,6 +7,7 @@ import { useDemoState } from "../context/DemoStateContext";
 const NAV_LINKS = [
   { to: "/discover", label: "Discover" },
   { to: "/student", label: "Student" },
+  { to: "/organizer", label: "Organizer" },
   { to: "/college", label: "College" },
   { to: "/admin", label: "Admin" },
 ];

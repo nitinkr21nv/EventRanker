@@ -16,6 +16,7 @@ import {
 import { ProfilePage } from "./pages/ProfilePage";
 import { StudentDashboard } from "./pages/StudentDashboard";
 import { CollegeDashboard } from "./pages/CollegeDashboard";
+import { OrganizerDashboard } from "./pages/OrganizerDashboard";
 import { AdminDashboard } from "./pages/AdminDashboard";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
@@ -46,8 +47,16 @@ export default function App() {
                 <Route
                   path="/college"
                   element={
-                    <ProtectedRoute allowedRoles={["college_admin", "organizer", "platform_admin"]}>
+                    <ProtectedRoute allowedRoles={["college_admin", "platform_admin"]}>
                       <CollegeDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/organizer"
+                  element={
+                    <ProtectedRoute allowedRoles={["organizer", "platform_admin"]}>
+                      <OrganizerDashboard />
                     </ProtectedRoute>
                   }
                 />

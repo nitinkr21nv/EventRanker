@@ -16,11 +16,13 @@ import {
 } from "../../services/rankingEngine.js";
 import { studentRouter } from "./student.js";
 import { collegeRouter } from "./college.js";
+import { organizerRouter } from "./organizer.js";
 
 export const v1Router = Router();
 
 v1Router.use(studentRouter);
 v1Router.use(collegeRouter);
+v1Router.use(organizerRouter);
 
 const assistantQuerySchema = z.object({
   question: z.string().trim().min(3).max(300),
