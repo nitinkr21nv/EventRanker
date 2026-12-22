@@ -275,6 +275,16 @@
     2. `Top 10 Hackathon Platforms in India for Recruiters (2026)` (`/blog/top-hackathon-platforms`)
     3. `HackWithInfy 2027: Registration, Dates, Eligibility, Prizes` (`/blog/hackwithinfy`)
 - **Ranking & Grounded Assistant Verified (0 AI calls):** deterministic scoring, `insufficient_information` eligibility when rules aren't extracted, and citation-grounded assistant (`citedCount: 3`).
+- **Manual Data-Quality Cleanup Completed (0 Tavily credits, 0 Gemini requests, 0 retries):**
+  - **Rejected 3 blog articles** with immutable `event_reviews` audit rows (`[MANUAL REVIEW — non-AI]`): `/blog/upcoming-hackathons`, `/blog/top-hackathon-platforms`, `/blog/hackwithinfy`.
+  - **Resolved 3 non-blog AMP URLs** to canonical non-AMP URLs + updated SHA-256 `canonical_url_hash`.
+  - **Authoritatively verified all 7 Unstop events via public API (`unstop.com/api/public/competition/:id`):**
+    - `Interloop AI Hackathon`: **LIVE & OPEN** (`Dec 4, 2026 – Jan 10, 2027`, offline Gurgaon, ₹50,000 first prize — year span 2026–2027 is valid, NOT a mismatch!).
+    - `Ghanex End-Of-Year Buildathon 2026`: `registration_closed` (reg closed Dec 14, 2026).
+    - 5 finished 2026 events (`INNOVATE INDIA`, `DevHack 2026`, `HACKARENA 2K26`, `Code Crafter MSRIT`, `IDEATHON CIT`): updated to `completed`, kept unpublished.
+  - **Verified 4 Devpost events via web search** (raw HTTP fetch hit `403` bot-protection; dates confirmed for Jan–Mar 2027 US in-person events; `RebelHacks 2027` flagged for `"John Doe"` placeholder — all 4 kept `needs_review`).
+  - **Manually curated 6 genuinely LIVE & OPEN Indian college hackathons** (strictly `pending`, `credibility_score: null`, `verification_type: manual_unstop_api` — NO fabricated Gemini scores): `INNERVE 11` (AIT Pune), `Hackcelerate '27` (SRM Ramapuram), `KU Hackathon 2027` (Kalinga University), `UI/UX Showdown` (IIIT Bhubaneswar), `NeuraMorphix HackForge 2.0` (SRMIST Chennai), `Winter Data analytics Hackathon` (Product Space).
+  - **Final DB Matrix (`TOTAL = 20`, `PUBLIC_ANON_FEED_COUNT = 0`):** `pending:registration_open=6`, `needs_review:registration_open=5`, `needs_review:registration_closed=1`, `needs_review:completed=5`, `rejected:registration_open=3`.
 - **Status:** Stopped before Phase 11C. Awaiting explicit user approval for which candidates to verify/publish or reject.
 
 ## 3. Feature Readiness Matrix

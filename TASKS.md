@@ -54,6 +54,7 @@
 - [x] Fix stale Vercel deployment via root `vercel.json`, verify auto-deploy from `main` for both Vercel & Render, and verify live production routes in Chrome (Phase 11A).
 - [x] Fix mobile hero CTA readability, form `id`/`name` attributes, and stale Phase 2 banner text.
 - [x] Run Phase 11B controlled discovery (`2` Tavily credits, `1` duplicate merged, `0` cache-hit credits) + `1` Gemini batch attempt (`503`, 0 retries); keep all `14` real events out of public feed (`anon=0`) awaiting approval.
-- [ ] Approve/reject discovered candidates in Admin moderation queue (awaiting user decision).
+- [x] Complete Phase 11B manual moderation cleanup (`3` blog articles rejected with `event_reviews` audit rows, `3` AMP URLs normalized, `6` expired/closed statuses corrected, `6` genuine live open Indian hackathons added as unpublished `pending` with `credibility_score: null`, `0` Tavily / `0` Gemini calls).
+- [ ] Approve/reject final `20` candidates in Admin moderation queue (awaiting user decision; `anon=0`).
 - [ ] Run interactive authenticated browser walkthrough with real user credentials when ready.
 - [ ] Finalize OJT report documentation and live AI demo walkthrough.
