@@ -1,6 +1,7 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
+**Current Phase:** **Phase 3 — Real Supabase Auth, Profile Onboarding & RBAC (Implemented & Deployed)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
@@ -31,6 +32,30 @@
    - `GET /api/v1/admin/budgets`: protected by `requireAuth` + `requireRole("platform_admin")` (returns quota caps only, never keys).
 5. **Frontend crash safety** (`frontend/src/components/AppErrorBoundary.tsx` + `frontend/src/App.tsx`): wrapped `<Routes>` so unexpected runtime or lazy-chunk errors never white-screen the app.
 6. **Demo state persistence** (`frontend/src/context/DemoStateContext.tsx`): persisted bookmarks, applications, team posts, notices, student authorization toggles, and review logs in `localStorage` (`eventranker_demo_state_v1`), cleared cleanly by `"Reset demo"`.
+
+## Phase 3 Completed (Auth, Profile Onboarding & RBAC)
+- **Additive SQL migration** (`supabase/migrations/0002_auth_profiles_and_roles.sql`, validated by `pg-query-emscripten`: `11` statements OK):
+  - Adds `organizer` to `public.user_role` enum (non-destructive).
+  - Adds `onboarding_completed` column to `public.profiles`.
+  - Adds `handle_new_user()` trigger on `auth.users` auto-creating `public.profiles` strictly with `role = 'student'`, `is_authorized = false`, `ON CONFLICT (id) DO NOTHING` (prevents duplicates & role escalation).
+  - Adds organizer-scoped RLS policies on `public.events` (own events, `pending` only on insert).
+- **Backend Auth/Profile/RBAC** (`backend/src/middleware/auth.ts`, `backend/src/routes/v1/index.ts`):
+  - Extended `AppRole` with `"organizer"`.
+  - Added `PATCH /api/v1/profile` (Zod-validated safe columns only, forwarded with caller's Bearer JWT so Postgres RLS + guard trigger stay authoritative).
+  - Expanded `GET /api/v1/auth/me` to return full profile.
+  - Added role verification guards: `GET /api/v1/student/access`, `GET /api/v1/college/access`, `GET /api/v1/organizer/access`, and `GET /api/v1/admin/budgets`.
+- **Frontend Auth UI & Protected Routes**:
+  - Installed `@supabase/supabase-js` in `@eventranker/frontend` (store on `D:`).
+  - Added browser-safe client (`frontend/src/lib/supabase.ts`, publishable key only) and `AuthProvider` (`frontend/src/context/AuthContext.tsx`: signUp, signIn, signOut, password reset/update, persistent session via `onAuthStateChange`).
+  - Upgraded `AuthPages.tsx`: real Login, Register (email verification notice), Forgot Password (`/forgot-password`), Reset Password (`/reset-password`), strictly separated from offline demo preview links (`?demo=1`).
+  - Added `ProfilePage.tsx` (`/profile`) for onboarding, preferences, skills, interests, and preferred event modes (connected to PostgreSQL).
+  - Added `ProtectedRoute.tsx` guarding `/student`, `/college`, and `/admin` with clear unauthorized/profile-setup states.
+- **Phase 3 Test Results:**
+  - `pnpm typecheck`: PASS (frontend + backend exit 0)
+  - `pnpm build`: PASS (`index-BJB_yi9A.js` 664.01 kB / gzip 198.67 kB; lazy `OpportunityScene-DjrCB57s.js` 560.00 kB / gzip 140.07 kB; backend `tsc` clean)
+  - `0002_auth_profiles_and_roles.sql`: **PASS** (`pg-query-emscripten`, 11 statements)
+  - Backend Auth/RBAC smoke tests: **9/9 PASS** (all protected routes return `401` on missing/forged tokens)
+- **Manual Step Remaining (One-Time SQL):** Run `supabase/migrations/0002_auth_profiles_and_roles.sql` once in Supabase SQL Editor to enable the `organizer` role enum value, `onboarding_completed` column, and automatic `on_auth_user_created` profile trigger.
 
 ## 3. Feature Readiness Matrix
 | Area | Status | Notes |

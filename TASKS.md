@@ -13,9 +13,11 @@
 - [x] Verify Supabase connection, 17/17 tables, RLS status, and private 2 MB `certificates` bucket.
 - [x] Build premium responsive frontend (Landing + GSAP Verification Ledger, Discover, Event Details, Login/Register, Student, College, Admin dashboards, 404).
 - [x] Browser review at desktop (1280×800), tablet (768×1024), and mobile (390×844) + fix all reported layout/console issues.
-- [ ] Rename `frontend/.env` keys to `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (manual).
-- [ ] Implement live Supabase Auth (signup/login/logout) and JWT verification middleware in Express.
-- [ ] Implement Express role guards (`student`, `college_admin`, `platform_admin`) and `college_id` tenant scoping.
+- [x] Rename `frontend/.env` keys to `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (verified).
+- [x] Implement live Supabase Auth (signup/login/logout/email verification/password recovery/persistent sessions) and JWT verification middleware in Express.
+- [x] Implement Express role guards (`student`, `college_admin`, `organizer`, `platform_admin`), `PATCH /api/v1/profile`, `/profile` onboarding page, and `ProtectedRoute`.
+- [ ] Execute additive migration `supabase/migrations/0002_auth_profiles_and_roles.sql` in Supabase SQL Editor (manual one-time step).
+- [ ] Run multi-account live RLS test once test users are created in Supabase Auth.
 
 ## Phase 3 · Days 13–19: Multi-Source Discovery & Duplicate Prevention
 - [ ] Implement `discovery_cache` and hard free-tier budget guardrails (`api_usage_logs`).

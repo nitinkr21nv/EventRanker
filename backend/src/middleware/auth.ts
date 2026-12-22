@@ -1,13 +1,14 @@
 import type { NextFunction, Request, Response } from "express";
 import { env, integrationStatus } from "../config/env.js";
 
-export type AppRole = "student" | "college_admin" | "platform_admin";
+export type AppRole = "student" | "college_admin" | "organizer" | "platform_admin";
 
 export interface AuthenticatedUser {
   id: string;
   email: string;
   role: AppRole;
   collegeId: string | null;
+  accessToken: string;
 }
 
 declare global {
@@ -123,6 +124,7 @@ export async function requireAuth(
       email: authUser.email,
       role: profile.role,
       collegeId: profile.college_id ?? null,
+      accessToken: token,
     };
     next();
   } catch {

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import { useDemoState } from "../context/DemoStateContext";
 
 const NAV_LINKS = [
@@ -11,6 +12,7 @@ const NAV_LINKS = [
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
+  const { user, profile, signOut } = useAuth();
   const { session, signOutDemo } = useDemoState();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
@@ -111,7 +113,24 @@ export function Layout({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
-            {session ? (
+            {user ? (
+              <>
+                <Link
+                  to="/profile"
+                  className="text-[13.5px] font-medium underline"
+                  style={{ color: "var(--bg-forest)", textUnderlineOffset: "3px" }}
+                >
+                  {profile?.full_name || user.email}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="er-btn-outline py-1.5 px-3 text-[13px]"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : session ? (
               <>
                 <span
                   className="text-[13px]"
@@ -130,7 +149,7 @@ export function Layout({ children }: { children: ReactNode }) {
                       : "er-btn-outline py-1.5 px-3 text-[13px]"
                   }
                 >
-                  Sign out
+                  Exit demo
                 </button>
               </>
             ) : (
