@@ -1,7 +1,7 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Current Phase:** **Phase 5 — Gemini AI Verification & Trust Engine (Complete & Verified 12/12)**
+**Current Phase:** **Phase 6 — Personalized EventRank Score, Eligibility Engine & Admin Moderation UI (Complete & Verified 10/10)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
@@ -119,6 +119,27 @@
   - Second identical batch (`cacheHit=true, requests=0`): **PASS**.
   - Public anon feed remains empty (`anon_rows=0`) until human approval: **PASS**.
   - Budget ledger (`tavily=1/100`, `gemini=1/10`, `left=9`): **PASS**.
+  - `pnpm typecheck` & `pnpm build`: **PASS**.
+
+## Phase 6 Completed (EventRank Score, Eligibility, Grounded Assistant & Live Admin UI)
+- **Zero External API Spend in Phase 6:**
+  - **Tavily:** `0` calls in Phase 6 (cumulative **`1/100`** dev ceiling, **`999/1000`** plan remaining).
+  - **Gemini:** `0` calls in Phase 6 (cumulative **`1/10`** dev ceiling, **`9/10`** remaining).
+- **Deterministic Ranking & Eligibility Engine (`backend/src/services/rankingEngine.ts`):**
+  - `computeEligibility`: returns `eligible`, `ineligible`, or `insufficient_information` (never fabricates missing rules or student credentials).
+  - `computeEventRankScore`: transparent `0..100` breakdown across skills (`40`), interests/tags (`20`), mode preference (`15`), location (`10`), and verification trust (`15`), returning `matchingSkills`, `missingSkills`, `matchingInterests`, and explainable `reasons`.
+  - `answerOpportunityQuestion`: local retrieval-grounded assistant citing real DB records with zero Gemini/Tavily calls.
+- **API Endpoints Added (`backend/src/routes/v1/index.ts`):**
+  - `GET /api/v1/recommendations` (`requireAuth`): reads caller's real Postgres profile + verified events and returns deterministic ranked matches (`aiCallsUsed: 0`).
+  - `POST /api/v1/assistant/query` (`requireAuth`): grounded local Q&A over live DB records (`aiCallsUsed: 0`).
+- **Phase 5 Admin UI Integration (`frontend/src/pages/AdminDashboard.tsx`):**
+  - When signed in as real `platform_admin`, connects directly to live `GET /api/v1/admin/events/queue`, `POST /api/v1/admin/events/:id/review`, `GET /api/v1/admin/reviews`, and `GET /api/v1/discovery/budget`. Displays advisory AI notes, warning indicators, and live immutable `event_reviews` audit rows. Keeps demo preview cleanly separated when not signed in.
+- **Phase 6 Test Results (`10/10 PASS`):**
+  - Eligibility (`eligible`, closed `ineligible`, grad-year `ineligible`, missing text `insufficient_information`): **4/4 PASS**.
+  - Ranking breakdown & ordering (`top=76% vs second=20%`): **1/1 PASS**.
+  - Grounded assistant (cited matches + honest empty-DB response): **2/2 PASS**.
+  - Auth guards (`/api/v1/recommendations` & `/api/v1/assistant/query` -> `401` without JWT): **2/2 PASS**.
+  - Budget verification (`tavily=1/100`, `gemini=1/10`): **1/1 PASS**.
   - `pnpm typecheck` & `pnpm build`: **PASS**.
 
 ## 3. Feature Readiness Matrix

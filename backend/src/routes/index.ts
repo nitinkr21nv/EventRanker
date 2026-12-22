@@ -15,6 +15,8 @@ apiRouter.get("/", (_req, res) => {
       "GET /api/health",
       "GET /api/v1/events",
       "GET /api/v1/events/:slug",
+      "GET /api/v1/recommendations",
+      "POST /api/v1/assistant/query",
       "GET /api/v1/auth/me",
       "PATCH /api/v1/profile",
       "GET /api/v1/student/access",

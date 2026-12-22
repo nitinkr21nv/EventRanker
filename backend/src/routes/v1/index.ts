@@ -8,8 +8,18 @@ import {
   verifyPendingBatch,
   type EventForVerification,
 } from "../../services/credibilityEngine.js";
+import {
+  answerOpportunityQuestion,
+  rankOpportunities,
+  type RankingEvent,
+  type RankingProfile,
+} from "../../services/rankingEngine.js";
 
 export const v1Router = Router();
+
+const assistantQuerySchema = z.object({
+  question: z.string().trim().min(3).max(300),
+});
 
 const moderationDecisionSchema = z.object({
   decision: z.enum(["verified", "needs_review", "rejected"]),
@@ -575,6 +585,103 @@ v1Router.get("/admin/reviews", requireAuth, requireRole("platform_admin"), async
     res.json({ count: items.length, items, requestId: req.requestId });
   } catch {
     res.status(502).json({ error: "supabase_unreachable", requestId: req.requestId });
+  }
+});
+
+/**
+ * GET /api/v1/recommendations
+ * Authenticated endpoint computing deterministic EventRank Score & eligibility
+ * from the caller's real Postgres profile and RLS-visible events (0 AI calls).
+ */
+v1Router.get("/recommendations", requireAuth, async (req, res) => {
+  const user = req.user!;
+  try {
+    const [profRes, evRes] = await Promise.all([
+      fetch(
+        `${env.SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(
+          user.id
+        )}&select=skills,interests,preferred_modes,location,degree,department,graduation_year&limit=1`,
+        {
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${user.accessToken}`,
+          },
+        }
+      ),
+      fetch(
+        `${env.SUPABASE_URL}/rest/v1/events?verification_status=eq.verified&select=id,slug,title,organizer_name,summary,mode,location,registration_deadline,eligibility_text,lifecycle_status,verification_status,credibility_score,tags,required_skills&limit=50`,
+        {
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+          },
+        }
+      ),
+    ]);
+
+    const profRows = profRes.ok ? ((await profRes.json()) as RankingProfile[]) : [];
+    const events = evRes.ok ? ((await evRes.json()) as RankingEvent[]) : [];
+    const ranked = rankOpportunities(events, profRows[0] ?? {});
+
+    res.json({
+      engine: "deterministic-eventrank-v1",
+      aiCallsUsed: 0,
+      count: ranked.length,
+      items: ranked,
+      requestId: req.requestId,
+    });
+  } catch {
+    res.status(502).json({ error: "recommendations_failed", requestId: req.requestId });
+  }
+});
+
+/**
+ * POST /api/v1/assistant/query
+ * Local retrieval-grounded opportunity assistant (0 Gemini / Tavily calls).
+ */
+v1Router.post("/assistant/query", requireAuth, async (req, res) => {
+  const parsed = assistantQuerySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "validation_error", message: "Enter a question (3–300 chars).", requestId: req.requestId });
+    return;
+  }
+
+  const user = req.user!;
+  try {
+    const [profRes, evRes] = await Promise.all([
+      fetch(
+        `${env.SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(
+          user.id
+        )}&select=skills,interests,preferred_modes,location,degree,department,graduation_year&limit=1`,
+        {
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${user.accessToken}`,
+          },
+        }
+      ),
+      fetch(
+        `${env.SUPABASE_URL}/rest/v1/events?verification_status=eq.verified&select=id,slug,title,organizer_name,summary,mode,location,registration_deadline,eligibility_text,lifecycle_status,verification_status,credibility_score,tags,required_skills&limit=50`,
+        {
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+          },
+        }
+      ),
+    ]);
+    const profRows = profRes.ok ? ((await profRes.json()) as RankingProfile[]) : [];
+    const events = evRes.ok ? ((await evRes.json()) as RankingEvent[]) : [];
+    const ranked = rankOpportunities(events, profRows[0] ?? {});
+    const reply = answerOpportunityQuestion(parsed.data.question, ranked);
+
+    res.json({
+      ...reply,
+      aiCallsUsed: 0,
+      requestId: req.requestId,
+    });
+  } catch {
+    res.status(502).json({ error: "assistant_failed", requestId: req.requestId });
   }
 });
 

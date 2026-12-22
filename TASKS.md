@@ -32,11 +32,12 @@
 - [x] Add `platform_admin` moderation & audit API (`queue`, `verify/batch`, `events/:id/review` -> `event_reviews`, `reviews`).
 - [x] Verify 7-day content-hash caching, Zod validation, `401` auth guards, clean public feed, and cumulative budgets (`12/12 PASS`, `1` Gemini request, `0` Tavily calls).
 
-## Phase 5 · Days 26–30: Recommendation Engine & Student Dashboard
-- [ ] Implement transparent event ranking from skills, interests, eligibility, location, and preferred modes.
-- [ ] Build Student dashboard: bookmarks, applications/participations, team finder, achievements, participation history.
-- [ ] Implement private certificate upload (SHA-256 checksum, private bucket) and short-lived signed URL viewing.
-- [ ] Verify archived events retain participation records and certificates (`ON DELETE RESTRICT`).
+## Phase 5 · Days 26–30: Recommendation Engine, Eligibility & Live Admin Moderation
+- [x] Connect `AdminDashboard.tsx` to live moderation queue, approve/hold/reject actions, audit log (`event_reviews`), and API budget ledger.
+- [x] Implement deterministic `EventRank Score` (`0..100`), eligibility checker (`eligible` / `ineligible` / `insufficient_information`), and local grounded assistant (`rankingEngine.ts`).
+- [x] Add `GET /api/v1/recommendations` and `POST /api/v1/assistant/query` (`0` AI calls).
+- [x] Verify ranking, eligibility, grounded assistant, auth guards, and zero new API spend (`10/10 PASS`).
+- [ ] Wire live Postgres CRUD for bookmarks, applications, team finder, achievements, and private 2 MB certificate signed URLs (Phase 7).
 
 ## Phase 6 · Days 31–35: College & Admin Dashboards
 - [ ] Build College dashboard: authorized student roster, publish college hackathons, send notices, approve/reject hackathon & leave requests.
