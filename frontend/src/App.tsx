@@ -26,6 +26,9 @@ const ForgotPasswordPage = lazy(() =>
 const ResetPasswordPage = lazy(() =>
   import("./pages/AuthPages").then((m) => ({ default: m.ResetPasswordPage }))
 );
+const AuthCallbackPage = lazy(() =>
+  import("./pages/AuthPages").then((m) => ({ default: m.AuthCallbackPage }))
+);
 const ProfilePage = lazy(() =>
   import("./pages/ProfilePage").then((m) => ({ default: m.ProfilePage }))
 );
@@ -73,6 +76,7 @@ export default function App() {
                   <Route path="/register" element={<RegisterPage />} />
                   <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                   <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="/auth/callback" element={<AuthCallbackPage />} />
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route
                     path="/student"

@@ -55,6 +55,7 @@ interface AuthContextValue {
     password: string,
     fullName: string
   ) => Promise<{ error: string | null; needsEmailVerification: boolean }>;
+  resendConfirmation: (email: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<{ error: string | null }>;
   updatePassword: (password: string) => Promise<{ error: string | null }>;
@@ -64,6 +65,23 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
+const PRODUCTION_ORIGIN = "https://eventranker.vercel.app";
+
+/**
+ * Resolves the canonical origin for Supabase Auth email & recovery redirects.
+ * Never returns localhost in production builds.
+ */
+function getAuthRedirectOrigin(): string {
+  const configured = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "");
+  if (configured) return configured;
+  if (typeof window !== "undefined" && window.location?.origin) {
+    if (import.meta.env.PROD && /localhost|127\.0\.0\.1/i.test(window.location.origin)) {
+      return PRODUCTION_ORIGIN;
+    }
+    return window.location.origin;
+  }
+  return PRODUCTION_ORIGIN;
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
@@ -146,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
       options: {
         data: { full_name: fullName.trim() },
-        emailRedirectTo: `${window.location.origin}/login`,
+        emailRedirectTo: `${getAuthRedirectOrigin()}/auth/callback`,
       },
     });
     if (error) return { error: error.message, needsEmailVerification: false };
@@ -154,6 +172,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       error: null,
       needsEmailVerification: Boolean(data.user && !data.session),
     };
+  }, []);
+
+  const resendConfirmation = useCallback(async (email: string) => {
+    if (!supabase) return { error: "Supabase Auth is not configured." };
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: {
+        emailRedirectTo: `${getAuthRedirectOrigin()}/auth/callback`,
+      },
+    });
+    return { error: error ? error.message : null };
   }, []);
 
   const signOut = useCallback(async () => {
@@ -166,7 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sendPasswordReset = useCallback(async (email: string) => {
     if (!supabase) return { error: "Supabase Auth is not configured." };
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${getAuthRedirectOrigin()}/reset-password`,
     });
     return { error: error ? error.message : null };
   }, []);
@@ -233,6 +263,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       signIn,
       signUp,
+      resendConfirmation,
       signOut,
       sendPasswordReset,
       updatePassword,
@@ -245,6 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       signIn,
       signUp,
+      resendConfirmation,
       signOut,
       sendPasswordReset,
       updatePassword,
