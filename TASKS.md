@@ -20,10 +20,11 @@
 - [x] Run multi-account live E2E auth/RLS/RBAC/escalation test suite (`14/14 PASS`, temporary test accounts cleaned up).
 
 ## Phase 3 · Days 13–19: Multi-Source Discovery & Duplicate Prevention
-- [ ] Implement `discovery_cache` and hard free-tier budget guardrails (`api_usage_logs`).
-- [ ] Integrate Tavily Search API (server-side only) for Unstop, Devpost, Devfolio, Hack2skill, and college websites.
-- [ ] Implement URL normalization, `canonical_url_hash`, `dedup_fingerprint`, and `event_source_links` merging.
-- [ ] Build admin discovery trigger panel with cache-hit and quota visibility.
+- [x] Implement `discovery_cache` and hard free-tier budget guardrails (`api_usage_logs`, 10% dev ceiling = 100/1000 Tavily credits, 0 Gemini calls).
+- [x] Integrate Tavily Search API (server-side only, manual trigger only) for Unstop, Devpost, Devfolio, Hack2skill, and college websites.
+- [x] Implement URL normalization, `canonical_url_hash`, `dedup_fingerprint`, expired-deadline handling, and `event_source_links` merging.
+- [x] Connect Discover page to live `GET /api/v1/events` with clear verified/pending/demo labels (zero API calls on page visit).
+- [x] Verify discovery, cache hit (0 credits), deduplication, and budget tracking (`11/11 PASS`, `1` live Tavily credit spent).
 
 ## Phase 4 · Days 20–25: AI Credibility Verification & Human Review
 - [ ] Integrate Gemini free-tier API (`gemini-2.5-flash`) for structured credibility scoring with cited source evidence.

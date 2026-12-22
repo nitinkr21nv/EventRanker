@@ -2,8 +2,16 @@ import { Router } from "express";
 import { z } from "zod";
 import { env, integrationStatus } from "../../config/env.js";
 import { requireAuth, requireRole } from "../../middleware/auth.js";
+import { getBudgetSnapshot, TAVILY_PLAN_LIMIT } from "../../services/apiBudget.js";
+import { runManualDiscovery } from "../../services/tavilyDiscovery.js";
 
 export const v1Router = Router();
+
+const discoveryRunSchema = z.object({
+  query: z.string().trim().min(3).max(160),
+  maxResults: z.coerce.number().int().min(1).max(5).optional().default(5),
+  cacheOnly: z.boolean().optional().default(false),
+});
 
 const profileUpdateSchema = z.object({
   full_name: z.string().trim().min(2).max(120).optional(),
@@ -36,9 +44,48 @@ v1Router.get("/events", async (req, res) => {
   }
 
   try {
-    const query =
-      "select=id,slug,title,organizer_name,summary,mode,location,registration_deadline,starts_at,ends_at,lifecycle_status,verification_status,credibility_score,is_demo,tags,required_skills&order=registration_deadline.asc.nullslast&limit=50";
-    const r = await fetch(`${env.SUPABASE_URL}/rest/v1/events?${query}`, {
+    const params = new URLSearchParams();
+    params.set(
+      "select",
+      "id,slug,title,organizer_name,canonical_url,summary,mode,location,registration_deadline,starts_at,ends_at,lifecycle_status,verification_status,credibility_score,is_demo,tags,required_skills"
+    );
+    params.set("limit", "100");
+
+    const mode = typeof req.query.mode === "string" ? req.query.mode : "";
+    const lifecycle = typeof req.query.lifecycle === "string" ? req.query.lifecycle : "";
+    const verification = typeof req.query.verification === "string" ? req.query.verification : "";
+    const sort = typeof req.query.sort === "string" ? req.query.sort : "deadline";
+    const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 80) : "";
+
+    if (["online", "offline", "hybrid"].includes(mode)) {
+      params.set("mode", `eq.${mode}`);
+    }
+    if (
+      ["registration_open", "registration_closed", "ongoing", "completed", "archived"].includes(
+        lifecycle
+      )
+    ) {
+      params.set("lifecycle_status", `eq.${lifecycle}`);
+    }
+    if (["pending", "verified", "needs_review", "rejected"].includes(verification)) {
+      params.set("verification_status", `eq.${verification}`);
+    }
+    if (q) {
+      const safe = q.replace(/[%_,()]/g, " ").trim();
+      if (safe) params.set("or", `(title.ilike.*${safe}*,organizer_name.ilike.*${safe}*)`);
+    }
+
+    if (sort === "credibility") {
+      params.set("order", "credibility_score.desc.nullslast");
+    } else if (sort === "title") {
+      params.set("order", "title.asc");
+    } else {
+      params.set("order", "registration_deadline.asc.nullslast");
+    }
+
+    // Use service role ONLY to also show pending discovered events if caller explicitly requests
+    // includePending=1? No — keep anon key strictly so RLS stays authoritative!
+    const r = await fetch(`${env.SUPABASE_URL}/rest/v1/events?${params.toString()}`, {
       headers: {
         apikey: env.SUPABASE_ANON_KEY,
         Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
@@ -224,23 +271,103 @@ v1Router.get(
 );
 
 /**
+ * GET /api/v1/discovery/budget
+ * Protected platform_admin endpoint returning persisted API usage vs 10% dev ceiling.
+ * Never exposes API keys.
+ */
+v1Router.get("/discovery/budget", requireAuth, requireRole("platform_admin"), async (req, res) => {
+  const [tavily, gemini] = await Promise.all([
+    getBudgetSnapshot("tavily"),
+    getBudgetSnapshot("gemini"),
+  ]);
+  res.json({
+    tavily: {
+      ...tavily,
+      planLimit: TAVILY_PLAN_LIMIT,
+      reservedForDemo: TAVILY_PLAN_LIMIT - (tavily.devCeiling ?? 100),
+    },
+    gemini,
+    autoDiscoveryEnabled: false,
+    requestId: req.requestId,
+  });
+});
+
+/**
+ * POST /api/v1/discovery/run
+ * Authorized manual Tavily discovery trigger (platform_admin ONLY).
+ * Never invoked automatically or on page visits.
+ */
+v1Router.post("/discovery/run", requireAuth, requireRole("platform_admin"), async (req, res) => {
+  const parsed = discoveryRunSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: "validation_error",
+      message: "Provide a query (3–160 chars).",
+      details: parsed.error.flatten().fieldErrors,
+      requestId: req.requestId,
+    });
+    return;
+  }
+
+  try {
+    const result = await runManualDiscovery({
+      query: parsed.data.query,
+      maxResults: parsed.data.maxResults,
+      cacheOnly: parsed.data.cacheOnly,
+      actorId: req.user!.id,
+    });
+    res.json({ ...result, requestId: req.requestId });
+  } catch (err) {
+    const code = err instanceof Error ? err.message : "discovery_failed";
+    const status =
+      code === "tavily_budget_exceeded"
+        ? 429
+        : code === "cache_miss_only_mode"
+          ? 404
+          : code === "tavily_not_configured"
+            ? 503
+            : 502;
+    res.status(status).json({
+      error: code,
+      message:
+        code === "tavily_budget_exceeded"
+          ? "10% development quota ceiling reached. Reserved demo quota is protected."
+          : code === "cache_miss_only_mode"
+            ? "No cached result found for this query (cacheOnly mode)."
+            : "Manual discovery request failed.",
+      requestId: req.requestId,
+    });
+  }
+});
+
+/**
  * GET /api/v1/admin/budgets
  * Protected platform_admin endpoint exposing configured API quota caps (never keys).
  */
-v1Router.get("/admin/budgets", requireAuth, requireRole("platform_admin"), (req, res) => {
+v1Router.get("/admin/budgets", requireAuth, requireRole("platform_admin"), async (req, res) => {
+  const tavily = await getBudgetSnapshot("tavily");
+  const gemini = await getBudgetSnapshot("gemini");
   res.json({
     tavily: {
       configured: integrationStatus.tavilyConfigured,
+      dailyUsed: tavily.dailyUsed,
       dailyLimit: env.TAVILY_DAILY_BUDGET,
+      monthlyUsed: tavily.monthlyUsed,
       monthlyLimit: env.TAVILY_MONTHLY_BUDGET,
+      devCeiling: tavily.devCeiling,
+      remainingForDev: tavily.remainingForDev,
     },
     gemini: {
       configured: integrationStatus.geminiConfigured,
       model: env.GEMINI_MODEL,
+      dailyUsed: gemini.dailyUsed,
       dailyLimit: env.GEMINI_DAILY_BUDGET,
+      monthlyUsed: gemini.monthlyUsed,
       monthlyLimit: env.GEMINI_MONTHLY_BUDGET,
+      devCeiling: gemini.devCeiling,
     },
     cacheTtlHours: env.DISCOVERY_CACHE_TTL_HOURS,
+    autoDiscoveryEnabled: false,
     requestId: req.requestId,
   });
 });

@@ -15,15 +15,18 @@ apiRouter.get("/", (_req, res) => {
       "GET /api/health",
       "GET /api/v1/events",
       "GET /api/v1/auth/me",
+      "PATCH /api/v1/profile",
+      "GET /api/v1/student/access",
+      "GET /api/v1/college/access",
+      "GET /api/v1/organizer/access",
+      "GET /api/v1/discovery/budget",
+      "POST /api/v1/discovery/run",
       "GET /api/v1/admin/budgets",
     ],
     plannedNamespaces: [
-      "/api/v1/discovery",
       "/api/v1/recommendations",
-      "/api/v1/student",
       "/api/v1/teams",
       "/api/v1/certificates",
-      "/api/v1/college",
     ],
   });
 });

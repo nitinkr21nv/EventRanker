@@ -1,7 +1,7 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Current Phase:** **Phase 3 — Real Supabase Auth, Profile Onboarding & RBAC (Complete & Live-Verified 14/14)**
+**Current Phase:** **Phase 4 — Automated Opportunity Discovery & Data Engineering (Complete & Verified 11/11)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
@@ -70,6 +70,31 @@
   - Live Render RBAC matrix with Student JWT: `/api/v1/auth/me` (`200`), `/api/v1/student/access` (`200`), `/api/v1/college/access` (`403`), `/api/v1/organizer/access` (`403`), `/api/v1/admin/budgets` (`403`): `PASS`
   - `POST /auth/v1/logout` (`204`): `PASS`
   - Cleanup: removed all `4` temporary `e2e.student.*` test accounts.
+
+## Phase 4 Completed (Tavily Discovery, Dedup, Cache & Budget Guardrails)
+- **Actual API Quota Checked First (`GET https://api.tavily.com/usage`):**
+  - Plan: `Researcher` free tier (`1000` credits/month, `paygo_limit: null`).
+  - **10% Cumulative Dev Ceiling:** `100` credits max (`900+` reserved for live demo & future use).
+  - **Phase 4 Actual Consumption:** **`1` Tavily credit** (`0.1%` of quota; `99` remaining in dev ceiling, `999/1000` total plan remaining).
+  - **Gemini API Calls in Phase 4:** **`0`**.
+- **Backend Services Added:**
+  - `backend/src/services/discoveryUtils.ts`: deterministic `normalizeUrl`, `sha256Hex`, `buildDedupFingerprint`, `classifySource` (approved: `devfolio.co`, `devpost.com`, `unstop.com`, `hack2skill.com`, `*.edu`/`*.ac.in`/`*.edu.in`), `resolveLifecycle` (expired deadlines -> `registration_closed`), `extractStructuredEvent` (never fabricates unknown dates/prizes).
+  - `backend/src/services/apiBudget.ts`: persistent Supabase `discovery_cache` + `api_usage_logs` budget enforcement (`TAVILY_DEV_MAX_CREDITS = 100`, Gemini dev ceiling `0` in Phase 4, fail-closed on DB errors).
+  - `backend/src/services/tavilyDiscovery.ts`: manual-only `runManualDiscovery` (cache-first, `include_domains` restricted to approved sources, exact `canonical_url_hash` + secondary `dedup_fingerprint` merging into `event_source_links`, persists strictly as `verification_status = 'pending'`, `is_demo = false`).
+- **API Endpoints Added (`backend/src/routes/v1/index.ts`):**
+  - `GET /api/v1/events`: now supports `q`, `mode`, `lifecycle`, `verification`, `sort` against Supabase RLS (**zero** Tavily/Gemini calls on page visits).
+  - `GET /api/v1/discovery/budget` (`platform_admin` only): persisted usage vs 10% dev ceiling & reserved demo quota.
+  - `POST /api/v1/discovery/run` (`platform_admin` only): authorized manual discovery trigger. Automatic recurring discovery is disabled.
+- **Frontend (`frontend/src/pages/DiscoverPage.tsx`):**
+  - Connected to real `GET /api/v1/events` with honest source indicator (live Supabase RLS vs demo fixture fallback when no public verified events exist yet), clearly distinguishing `verified`, `pending`, `needs_review`, and `demo fixture` items. Zero external API calls triggered on page load/refresh.
+- **Phase 4 Test Results (`11/11 PASS`):**
+  - Unit tests (URL normalization, approved sources, expired deadline lifecycle, structured extraction, dedup fingerprint): **5/5 PASS**.
+  - Auth guard tests (`GET /api/v1/discovery/budget` & `POST /api/v1/discovery/run` -> `401` without JWT): **2/2 PASS**.
+  - Live Tavily call (1 credit): `discovered=5, inserted=5, merged=0, skipped=0, credits=1` -> **PASS**.
+  - Second identical call (cache hit): `cacheHit=true, credits=0, merged=5` -> **PASS**.
+  - Budget ledger (`tavily=1/100`, `left=99`, `gemini=0`): **PASS**.
+  - Tavily `/usage` check (`plan_usage=0/1000` async reporting lag; local ledger conservatively counts `1` spent): **PASS**.
+  - `pnpm typecheck` & `pnpm build`: **PASS**.
 
 ## 3. Feature Readiness Matrix
 | Area | Status | Notes |

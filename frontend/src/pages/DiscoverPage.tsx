@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bookmark, Search } from "lucide-react";
+import { Bookmark, ExternalLink, Search } from "lucide-react";
 import { useDemoState } from "../context/DemoStateContext";
 import {
   formatLifecycleLabel,
@@ -14,17 +14,112 @@ import { EmptyState, ScoreMeter, StatusTag, verificationTone } from "../componen
 
 type SortKey = "deadline" | "credibility" | "title";
 
+interface LiveEventRow {
+  id: string;
+  slug: string;
+  title: string;
+  organizer_name: string;
+  canonical_url?: string;
+  summary: string;
+  mode: EventMode;
+  location: string | null;
+  registration_deadline: string | null;
+  lifecycle_status: EventLifecycle;
+  verification_status: VerificationStatus;
+  credibility_score: number | null;
+  is_demo: boolean;
+  tags: string[];
+  required_skills: string[];
+}
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
+
 export function DiscoverPage() {
   const { events, bookmarks, toggleBookmark } = useDemoState();
+  const [liveRows, setLiveRows] = useState<LiveEventRow[] | null>(null);
+  const [liveStatus, setLiveStatus] = useState<"idle" | "loading" | "ready" | "fallback">("idle");
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<EventMode | "all">("all");
   const [lifecycle, setLifecycle] = useState<EventLifecycle | "all">("all");
   const [verification, setVerification] = useState<VerificationStatus | "all">("all");
   const [sortBy, setSortBy] = useState<SortKey>("credibility");
 
+  // Read-only fetch from GET /api/v1/events (NEVER invokes Tavily or Gemini)
+  useEffect(() => {
+    if (!API_BASE) {
+      setLiveStatus("fallback");
+      return;
+    }
+    let active = true;
+    setLiveStatus("loading");
+    fetch(`${API_BASE}/api/v1/events`, { signal: AbortSignal.timeout(12000) })
+      .then(async (r) => {
+        if (!r.ok) throw new Error("api_error");
+        const json = (await r.json()) as { items?: LiveEventRow[] };
+        if (!active) return;
+        const rows = json.items ?? [];
+        if (rows.length > 0) {
+          setLiveRows(rows);
+          setLiveStatus("ready");
+        } else {
+          setLiveRows([]);
+          setLiveStatus("fallback");
+        }
+      })
+      .catch(() => {
+        if (active) setLiveStatus("fallback");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const usingLive = liveStatus === "ready" && liveRows !== null && liveRows.length > 0;
+
+  const sourceEvents = useMemo(() => {
+    if (usingLive && liveRows) {
+      return liveRows.map((row) => ({
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        organizer: row.organizer_name,
+        canonicalUrl: row.canonical_url,
+        summary: row.summary || "Discovered from approved hackathon source.",
+        mode: row.mode,
+        location: row.location ?? "Remote / Check source",
+        registrationDeadline: row.registration_deadline
+          ? row.registration_deadline.slice(0, 10)
+          : "TBD",
+        lifecycle: row.lifecycle_status,
+        verification: row.verification_status,
+        credibilityScore: row.credibility_score,
+        tags: row.tags ?? [],
+        requiredSkills: row.required_skills ?? [],
+        isDemo: row.is_demo,
+      }));
+    }
+    return events.map((e) => ({
+      id: e.id,
+      slug: e.slug,
+      title: e.title,
+      organizer: e.organizer,
+      canonicalUrl: undefined as string | undefined,
+      summary: e.summary,
+      mode: e.mode,
+      location: e.location,
+      registrationDeadline: e.registrationDeadline,
+      lifecycle: e.lifecycle,
+      verification: e.verification,
+      credibilityScore: e.credibilityScore,
+      tags: e.tags,
+      requiredSkills: e.requiredSkills,
+      isDemo: true,
+    }));
+  }, [usingLive, liveRows, events]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = events.filter((e) => {
+    const list = sourceEvents.filter((e) => {
       if (mode !== "all" && e.mode !== mode) return false;
       if (lifecycle !== "all" && e.lifecycle !== lifecycle) return false;
       if (verification !== "all" && e.verification !== verification) return false;
@@ -47,7 +142,7 @@ export function DiscoverPage() {
       }
       return a.title.localeCompare(b.title);
     });
-  }, [events, query, mode, lifecycle, verification, sortBy]);
+  }, [sourceEvents, query, mode, lifecycle, verification, sortBy]);
 
   function clearFilters() {
     setQuery("");
@@ -62,14 +157,18 @@ export function DiscoverPage() {
       <div className="er-container">
         <div className="max-w-2xl">
           <p className="text-[13px] font-medium" style={{ color: "var(--ink-muted)" }}>
-            Hackathon discovery — demo fixture catalog
+            {usingLive
+              ? "Live Supabase catalog (RLS-enforced)"
+              : liveStatus === "loading"
+                ? "Checking live Supabase catalog..."
+                : "Demo fixture fallback (no public verified events in database yet)"}
           </p>
           <h1 className="mt-1 text-[clamp(2.2rem,4vw,3.3rem)] leading-[1.04]">
             Explore verified opportunities.
           </h1>
           <p className="mt-3 text-[15.5px]" style={{ color: "var(--ink-secondary)" }}>
-            Filter by format, lifecycle stage, and verification status. Live Tavily discovery is
-            scheduled for Phase 3.
+            Filter by format, lifecycle stage, and verification status. Page visits never
+            trigger external Tavily or Gemini API calls.
           </p>
         </div>
 
@@ -157,7 +256,7 @@ export function DiscoverPage() {
           <div className="mt-3.5 pt-3 flex flex-wrap items-center justify-between gap-3 text-[13.5px]" style={{ borderTop: "1px solid var(--line-subtle)" }}>
             <span style={{ color: "var(--ink-secondary)" }}>
               Showing <strong style={{ color: "var(--ink-primary)" }}>{filtered.length}</strong> of{" "}
-              {events.length} demo fixtures
+              {sourceEvents.length} {usingLive ? "live Supabase events" : "demo fixtures"}
             </span>
 
             <div className="flex items-center gap-3 shrink-0">
@@ -221,7 +320,7 @@ export function DiscoverPage() {
                             className="er-mono text-[11.5px]"
                             style={{ color: "var(--ink-muted)" }}
                           >
-                            demo fixture
+                            {event.isDemo ? "demo fixture" : "live source"}
                           </span>
                         </div>
 
@@ -291,12 +390,24 @@ export function DiscoverPage() {
                       </div>
 
                       <div className="md:col-span-2 flex md:flex-col gap-2 md:items-end">
-                        <Link
-                          to={`/events/${event.slug}`}
-                          className="er-btn-forest w-full md:w-auto text-[13.5px] py-2 px-4"
-                        >
-                          Inspect
-                        </Link>
+                        {event.canonicalUrl ? (
+                          <a
+                            href={event.canonicalUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="er-btn-forest w-full md:w-auto text-[13.5px] py-2 px-4"
+                          >
+                            Source
+                            <ExternalLink size={14} aria-hidden="true" />
+                          </a>
+                        ) : (
+                          <Link
+                            to={`/events/${event.slug}`}
+                            className="er-btn-forest w-full md:w-auto text-[13.5px] py-2 px-4"
+                          >
+                            Inspect
+                          </Link>
+                        )}
                         <button
                           type="button"
                           onClick={() => toggleBookmark(event.id)}
