@@ -1,7 +1,7 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Current Phase:** **Phase 11A — Production Deployment Correction & Final Verification (Complete)**
+**Current Phase:** **Phase 11B — Controlled Live Opportunity Discovery & AI Verification (Complete — Awaiting Publication Approval)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
@@ -252,6 +252,30 @@
   - `/student?demo=1`, `/college?demo=1`, `/organizer?demo=1`, `/admin?demo=1`: **PASS** (0 fatal errors; 0 missing `id`/`name` warnings on College & Admin; final assistant input fixed in follow-up commit).
 - **API Spend in Phase 11A:** **`0` Tavily calls, `0` Gemini calls** (cumulative: `Tavily=1/100`, `Gemini=1/10`).
 - **Honest Remaining Note:** Authenticated 4-role end-to-end flows were verified live against Supabase + Express (`12/12` in Phase 8 + `10/10` in Phase 9); browser verification on `eventranker.vercel.app` was run unauthenticated/`?demo=1` without storing credentials in the browser. Ready for user approval before any live AI discovery or verification.
+
+## Phase 11B Completed (Controlled Live Discovery & AI Verification — Awaiting Approval)
+- **Deployments Confirmed Before Spend:** `49fbf80` verified **Ready** on Vercel (`eventranker-iov2b93ho`, `21s`) and **200 OK** on Render (`/api/health`). Automatic GitHub-to-Vercel and GitHub-to-Render deploys both confirmed working.
+- **Controlled API Spend (Strict Limits Enforced):**
+  - **Tavily:** **`2` credits spent** (2 targeted India-student queries, `maxResults: 5`); cache re-check spent **`0` credits** (`cacheHit: true`). Cumulative local ledger: **`3/100`** dev ceiling (`97` remaining; Tavily `/usage` showed `1/1000` async reporting lag before settlement, conservative estimate `997/1000` remaining).
+  - **Gemini:** **`1` batched request attempted** on the `9` new pending candidates → returned **`HTTP 503`** (temporary provider overload). **Zero retries** per strict cap. Cumulative local ledger: **`2/10`** dev ceiling (`8` remaining).
+- **Discovery & Dedup Results:**
+  - Query 1 (`India college hackathon registration open 2026 2027 devfolio unstop hack2skill`): `discovered=5, inserted=5, merged=0`.
+  - Query 2 (`coding competition innovation challenge India college students 2026 2027`): `discovered=5, inserted=4, merged=1` (duplicate `/blog/upcoming-hackathons/amp` merged).
+  - Total real DB records: **`14`** (`9` new `pending` + `5` prior `needs_review`). **Public anon feed: `0` rows** (zero auto-published).
+- **Deterministic Quality Triage (0 AI calls):**
+  - **6 direct India event/competition pages** (recommend manual deadline check before approving):
+    1. `INNOVATE INDIA - Hackathon 2026` (`unstop.com/hackathons/innovate-hackathon-2026-devharbour-1792025`)
+    2. `DevHack 2026` (`unstop.com/hackathons/devhack-2026-devhost-2026-sahyadri-open-source-community-1759829`)
+    3. `HACKARENA 2K26 INTER-COLLEGE HACKATHON` (`unstop.com/hackathons/hackarena-2k26-...-1652584`)
+    4. `IDEATHON - Flagship Innovation Challenge - 2026` (`unstop.com/competitions/ideathon-flagship-innovation-challenge-chennai-institute-of-technology-1716460`)
+    5. `GHANEX END-OF-YEAR BUILDATHON 2026` (AMP URL — verify primary URL)
+    6. `MSRIT Coding Challenge - 2026` (AMP URL — verify primary URL)
+  - **3 blog articles (recommend REJECT — not direct event registration pages):**
+    1. `Top Upcoming Hackathons in India 2026 for Students & Beginners` (`/blog/upcoming-hackathons/amp`)
+    2. `Top 10 Hackathon Platforms in India for Recruiters (2026)` (`/blog/top-hackathon-platforms`)
+    3. `HackWithInfy 2027: Registration, Dates, Eligibility, Prizes` (`/blog/hackwithinfy`)
+- **Ranking & Grounded Assistant Verified (0 AI calls):** deterministic scoring, `insufficient_information` eligibility when rules aren't extracted, and citation-grounded assistant (`citedCount: 3`).
+- **Status:** Stopped before Phase 11C. Awaiting explicit user approval for which candidates to verify/publish or reject.
 
 ## 3. Feature Readiness Matrix
 | Area | Status | Notes |
