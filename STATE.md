@@ -1,7 +1,7 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Current Phase:** **Phase 10 — Production Hardening, Security, Performance & QA (Complete)**
+**Current Phase:** **Phase 11A — Production Deployment Correction & Final Verification (Complete)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
@@ -231,6 +231,27 @@
   - `/student?demo=1` (6 tabs), `/college?demo=1` (5 tabs), `/admin?demo=1` (4 tabs): **PASS** (minor a11y note: 2 form fields missing `id`/`name` attribute).
   - **CRITICAL DEPLOYMENT FINDING (`/login`):** Live `https://eventranker.vercel.app` is still serving the **stale Phase 2 frontend bundle** (demo role-switcher text instead of Phase 3–10 live Supabase Auth UI). Pushing `main` and triggering/verifying a fresh Vercel production deploy is required so production reflects Phases 3–10.
   - Non-fatal CSP note: browser reported `eval` blocked by CSP across routes (safe; from dev/extension or third-party script).
+
+## Phase 11A Completed (Production Deployment Correction & Final Verification)
+- **Root Cause of Stale Vercel Frontend Identified:**
+  - The Vercel project `eventranker` (`prj_E2fVty0z6XCSTosagaVoWZ76fSpA`) had Root Directory `.` (monorepo root) with **no root `vercel.json`**.
+  - Every Git push since Phase 3 ran `pnpm run build` from `/vercel/build`, wrote the Vite bundle to `/vercel/build/frontend/dist`, and failed with `Error: [STATIC_BUILD_NO_OUT_DIR] No Output Directory named "dist" found after the Build completed`, leaving the 8-hour-old Phase 2 deployment (`eventranker-2rlh68rt9`) live.
+- **Fix Applied & Verified Live:**
+  - Added root [vercel.json](vercel.json) (`installCommand: pnpm install --frozen-lockfile`, `buildCommand: pnpm --filter @eventranker/frontend build`, `outputDirectory: frontend/dist`, SPA rewrites, security headers).
+  - Fixed mobile (`390×844`) hero CTA readability on `LandingPage.tsx` (warm-ivory backdrop on `<lg`, no glassmorphism/blur).
+  - Added explicit `id`/`name` attributes to notice inputs (`CollegeDashboard.tsx`), review note inputs (`AdminDashboard.tsx`), and grounded assistant input (`ComparisonAndAssistant.tsx`).
+  - Updated site-wide demo banner copy in `Layout.tsx` from stale Phase 2 text to accurate `Tavily / Gemini manual-only · 0 calls on page load`.
+  - Pushed commit `5543560` to `main`: Vercel **auto-deployed** cleanly (`dpl_DFqqkyGMGh2cjLYYP4JLLbGvHC7b`, **Ready** in `27s`, aliased to `https://eventranker.vercel.app`); Render **auto-deployed** cleanly (`uptimeSeconds: 5` on health check).
+- **Verified Live Render API Matrix (`10/10 PASS`, 0 AI calls):**
+  - `/api/health` (`200`), `/api/v1/events` (`200`), `/api/v1/auth/me` (`401`), `/api/v1/discovery/budget` (`401`), `/api/v1/admin/events/queue` (`401`), `/api/v1/recommendations` (`401`), `/api/v1/student/bookmarks` (`401`), `/api/v1/college/students` (`401`), `/api/v1/organizer/events` (`401`), `/api/nonexistent` (`404`).
+- **Verified Live Production Browser QA (`https://eventranker.vercel.app`, Chrome, 0 credentials/API calls):**
+  - `/` desktop `1280×800` & mobile `390×844`: **PASS** (3D compass crisp, mobile CTAs legible, 0 fatal errors).
+  - `/login` & `/register`: **PASS** (REAL Supabase Auth forms live; Phase 2 mock dropdown gone).
+  - `/forgot-password` & `/profile` (redirects to `/login?next=/profile`): **PASS**.
+  - `/discover`: **PASS** (`Demo fixture fallback`, `Verified` / `Needs review` / `demo fixture` badges).
+  - `/student?demo=1`, `/college?demo=1`, `/organizer?demo=1`, `/admin?demo=1`: **PASS** (0 fatal errors; 0 missing `id`/`name` warnings on College & Admin; final assistant input fixed in follow-up commit).
+- **API Spend in Phase 11A:** **`0` Tavily calls, `0` Gemini calls** (cumulative: `Tavily=1/100`, `Gemini=1/10`).
+- **Honest Remaining Note:** Authenticated 4-role end-to-end flows were verified live against Supabase + Express (`12/12` in Phase 8 + `10/10` in Phase 9); browser verification on `eventranker.vercel.app` was run unauthenticated/`?demo=1` without storing credentials in the browser. Ready for user approval before any live AI discovery or verification.
 
 ## 3. Feature Readiness Matrix
 | Area | Status | Notes |

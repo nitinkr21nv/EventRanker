@@ -52,7 +52,7 @@ export function Layout({ children }: { children: ReactNode }) {
             fixtures (<code className="er-mono">is_demo = true</code>).
           </span>
           <span className="er-mono text-[11.5px]" style={{ color: "var(--accent-lime)" }}>
-            Tavily / Gemini not wired in Phase 2
+            Tavily / Gemini manual-only · 0 calls on page load
           </span>
         </div>
       </div>

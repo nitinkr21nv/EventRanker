@@ -20,10 +20,11 @@ Both **Vercel** and **Render** auto-deploy on pushes to `main` (`render.yaml` Bl
 ## Project Structure
 ```
 EventRanker/
+├── vercel.json                # Root Vercel monorepo config (builds frontend -> frontend/dist)
 ├── frontend/                  # Vite + React + TypeScript UI (Vercel)
 │   └── vercel.json            # SPA fallback rewrites & security headers
 ├── backend/                   # Express + TypeScript API (Render)
-├── supabase/migrations/       # 0001_initial_schema.sql (17 tables, RLS, 2 MB private bucket)
+├── supabase/migrations/       # 0001_initial_schema.sql + 0002_auth_profiles_and_roles.sql
 ├── render.yaml                # Render free-tier Blueprint (autoDeploy from main)
 ├── docs/
 │   ├── ARCHITECTURE.md        # API, RBAC, lifecycle, retention, dedup, budgets

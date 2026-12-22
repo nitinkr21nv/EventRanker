@@ -195,6 +195,8 @@ export function GroundedAssistantBox() {
       </p>
       <form onSubmit={handleAsk} className="flex flex-col gap-2 sm:flex-row">
         <input
+          id="grounded-assistant-question"
+          name="assistantQuestion"
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}

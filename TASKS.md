@@ -51,5 +51,7 @@
 - [x] Verify security hygiene (atomic budget reservation, timeouts, XSS URL checks, rate-limiter pruning, structured JSON logs, secret scan — `7/7 PASS`).
 - [x] Optimize frontend bundle via route-level `React.lazy` code splitting (`-109 kB` initial JS chunk) and add Render cold-start `apiFetch` helper.
 - [x] Re-run full live opportunity lifecycle E2E regression (`10/10 PASS`, `0` new API spend, temp data cleaned up).
-- [ ] Run Impeccable UI review and interactive Chrome DevTools sweep across authenticated tabs (when Chrome remote debugging is active).
-- [ ] Finalize OJT report documentation and demo walkthrough.
+- [x] Fix stale Vercel deployment via root `vercel.json`, verify auto-deploy from `main` for both Vercel & Render, and verify live production routes in Chrome (Phase 11A).
+- [x] Fix mobile hero CTA readability, form `id`/`name` attributes, and stale Phase 2 banner text.
+- [ ] Run interactive authenticated browser walkthrough with real user credentials when ready.
+- [ ] Finalize OJT report documentation and live AI demo walkthrough (awaiting user approval before any Tavily/Gemini calls).
