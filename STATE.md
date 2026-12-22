@@ -1,8 +1,13 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Deployment Readiness:** **NOT READY FOR LIVE PRODUCTION** (UI, schema, RLS, and auth/RBAC middleware foundation are verified; live Auth UI, Tavily/Gemini pipelines, and DB-backed CRUD remain to be wired).
-**Runtime Mode:** `demo-offline` (`DEMO_MODE=true` in `backend/.env`; zero fake live data mixed with DB results).
+**Deployment Status:** **Frontend LIVE on Vercel** · **GitHub Connected (`main` auto-deploy)** · **Render Blueprint ready (manual OAuth activation required)**
+**Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
+
+## Live Deployment Links
+- **GitHub:** https://github.com/nitinkr21nv/EventRanker (`main`, zero `.env`/secret files committed)
+- **Frontend (Vercel Production):** https://eventranker.vercel.app (all 8 tested routes return HTTP `200`, SPA rewrite + security headers via `frontend/vercel.json`, connected to GitHub `main`)
+- **Backend (Render Blueprint):** `render.yaml` pushed (`plan: free`, `autoDeploy: true`, `healthCheckPath: /api/health`, `CORS_ORIGIN=https://eventranker.vercel.app,http://localhost:5173`). Needs one-time activation in Render Dashboard with the 5 secret values from local `backend/.env`.
 
 ## 1. Verified Infrastructure & Security
 - **Supabase Host:** `bljfppnsdqnclzhtruzy.supabase.co`
@@ -40,7 +45,7 @@
 | College administration & notices/approvals | Demo UI (`localStorage`) | Persists across refresh; needs Postgres CRUD endpoints |
 | Private certificate upload & signed URLs | Bucket ready | Storage bucket & RLS verified; Express upload/signed-URL endpoint pending |
 | Super Admin / platform moderation | Demo UI (`localStorage`) | Review queue & API budget meters UI complete; `/api/v1/admin/budgets` live & protected |
-| Deployment config (`vercel.json` / CI) | Not configured | Deferred until live features are complete (not deployed) |
+| Deployment config (`vercel.json` / `render.yaml`) | Complete | Vercel live & auto-deploying from `main`; Render Blueprint ready for 1-click activation |
 
 ## 4. Test Results (2026-12-22)
 - **`pnpm typecheck`:** PASS (frontend + backend exit 0)
