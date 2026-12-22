@@ -178,11 +178,14 @@ export function AdminDashboard() {
                   ) : null}
                   <div className="mt-4 pt-4 space-y-3" style={{ borderTop: "1px solid var(--line-subtle)" }}>
                     <input
+                      id={`live-review-note-${item.id}`}
+                      name={`reviewNote-${item.id}`}
                       type="text"
                       value={notes[item.id] ?? ""}
                       onChange={(e) => setNotes((p) => ({ ...p, [item.id]: e.target.value }))}
                       placeholder="Required human review note..."
                       className="er-input text-[14px]"
+                      aria-label={`Review note for ${item.title}`}
                     />
                     <div className="flex flex-wrap gap-2">
                       <button
@@ -238,6 +241,8 @@ export function AdminDashboard() {
                 </ul>
                 <div className="mt-4 pt-4 space-y-3" style={{ borderTop: "1px solid var(--line-subtle)" }}>
                   <input
+                    id={`demo-review-note-${event.id}`}
+                    name={`demoReviewNote-${event.id}`}
                     type="text"
                     value={notes[event.id] ?? ""}
                     onChange={(e) => setNotes((prev) => ({ ...prev, [event.id]: e.target.value }))}

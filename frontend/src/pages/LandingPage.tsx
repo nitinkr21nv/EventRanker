@@ -364,9 +364,9 @@ export function LandingPage() {
         <div className="er-container">
           <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
             <div
-              className="lg:col-span-6 rounded-md p-1 sm:p-0"
+              className="lg:col-span-6 rounded-md p-4 sm:p-5 lg:p-0 bg-[#f5f1e8]/95 lg:bg-transparent"
               style={{
-                background:
+                backgroundImage:
                   "radial-gradient(ellipse at 30% 40%, rgba(245,241,232,0.88) 0%, rgba(245,241,232,0) 78%)",
               }}
             >

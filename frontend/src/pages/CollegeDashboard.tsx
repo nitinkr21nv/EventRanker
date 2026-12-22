@@ -277,6 +277,8 @@ function DemoCollegeDashboard() {
           <form onSubmit={handleNoticeSubmit} className="er-surface p-5 space-y-3.5">
             <h2 className="text-[1.6rem]">Send campus notice</h2>
             <input
+              id="demo-notice-title"
+              name="noticeTitle"
               type="text"
               value={noticeTitle}
               onChange={(e) => setNoticeTitle(e.target.value)}
@@ -286,6 +288,8 @@ function DemoCollegeDashboard() {
               required
             />
             <textarea
+              id="demo-notice-body"
+              name="noticeBody"
               rows={2}
               value={noticeBody}
               onChange={(e) => setNoticeBody(e.target.value)}
@@ -295,8 +299,10 @@ function DemoCollegeDashboard() {
               required
             />
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="inline-flex items-center gap-2 text-[14px] cursor-pointer">
+              <label htmlFor="demo-notice-pinned" className="inline-flex items-center gap-2 text-[14px] cursor-pointer">
                 <input
+                  id="demo-notice-pinned"
+                  name="noticePinned"
                   type="checkbox"
                   checked={noticePinned}
                   onChange={(e) => setNoticePinned(e.target.checked)}
