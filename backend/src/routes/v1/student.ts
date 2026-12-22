@@ -3,6 +3,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { env, integrationStatus } from "../../config/env.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { isSafeHttpUrl } from "../../utils/safeFetch.js";
 
 export const studentRouter = Router();
 
@@ -98,7 +99,13 @@ const participationCreateSchema = z.object({
 const participationUpdateSchema = z.object({
   status: z.enum(["applied", "shortlisted", "registered", "submitted", "completed", "withdrawn"]).optional(),
   team_name: z.string().trim().max(120).optional(),
-  submission_url: z.string().url().max(300).optional().nullable(),
+  submission_url: z
+    .string()
+    .url()
+    .max(300)
+    .refine(isSafeHttpUrl, "Only http:// or https:// URLs are allowed.")
+    .optional()
+    .nullable(),
   outcome: z.string().trim().max(200).optional().nullable(),
 });
 

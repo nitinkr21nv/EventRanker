@@ -7,11 +7,14 @@ import {
   type RawTavilyResult,
 } from "./discoveryUtils.js";
 import {
+  finalizeBudgetSlot,
   getBudgetSnapshot,
   getCachedDiscovery,
   logApiUsage,
+  reserveBudgetSlot,
   setCachedDiscovery,
 } from "./apiBudget.js";
+import { fetchWithTimeout } from "../utils/safeFetch.js";
 
 function adminHeaders() {
   return {
@@ -162,7 +165,6 @@ export async function runManualDiscovery(options: {
   const maxResults = Math.min(5, Math.max(1, options.maxResults ?? 5));
   const cacheKey = `tavily:basic:${sha256Hex(`${cleanQuery.toLowerCase()}|${maxResults}`)}`;
 
-  const budgetBefore = await getBudgetSnapshot("tavily");
   const cached = (await getCachedDiscovery(cacheKey)) as { results?: RawTavilyResult[] } | null;
 
   let rawResults: RawTavilyResult[] = [];
@@ -188,37 +190,46 @@ export async function runManualDiscovery(options: {
     if (!integrationStatus.tavilyConfigured) {
       throw new Error("tavily_not_configured");
     }
-    if (!budgetBefore.canSpendOne) {
+    const reservation = await reserveBudgetSlot({
+      provider: "tavily",
+      endpoint: "/search",
+      actorId: options.actorId,
+      credits: 1,
+    });
+    if (!reservation) {
       throw new Error("tavily_budget_exceeded");
     }
 
     const started = Date.now();
-    const res = await fetch("https://api.tavily.com/search", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${env.TAVILY_API_KEY}`,
-      },
-      body: JSON.stringify({
-        query: cleanQuery,
-        search_depth: "basic",
-        max_results: maxResults,
-        include_domains: [...APPROVED_SOURCE_DOMAINS],
-      }),
-    });
+    let res: Response;
+    try {
+      res = await fetchWithTimeout(
+        "https://api.tavily.com/search",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${env.TAVILY_API_KEY}`,
+          },
+          body: JSON.stringify({
+            query: cleanQuery,
+            search_depth: "basic",
+            max_results: maxResults,
+            include_domains: [...APPROVED_SOURCE_DOMAINS],
+          }),
+        },
+        15_000
+      );
+    } catch (err) {
+      const latencyMs = Date.now() - started;
+      await finalizeBudgetSlot(reservation, { statusCode: 504, latencyMs });
+      throw err;
+    }
     const latencyMs = Date.now() - started;
 
-    // Charge 1 credit for every executed search call (including retries/failures if charged).
+    // Charge 1 credit conservatively for every executed search call
     creditsUsed = 1;
-    await logApiUsage({
-      provider: "tavily",
-      endpoint: "/search",
-      actorId: options.actorId,
-      cacheHit: false,
-      creditsUsed,
-      statusCode: res.status,
-      latencyMs,
-    });
+    await finalizeBudgetSlot(reservation, { statusCode: res.status, latencyMs });
 
     if (!res.ok) {
       throw new Error(`tavily_http_${res.status}`);

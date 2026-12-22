@@ -15,11 +15,30 @@ export function errorHandler(
   _next: NextFunction
 ): void {
   const isProd = process.env.NODE_ENV === "production";
-  console.error(`[${req.requestId ?? "no-id"}] Unhandled error:`, err.message);
+  const isTimeout = err.name === "TimeoutError" || err.name === "AbortError";
+  const status = isTimeout ? 504 : 500;
 
-  res.status(500).json({
-    error: "internal_error",
-    message: isProd ? "An unexpected error occurred." : err.message,
+  // Structured JSON log without tokens, env vars, or request bodies
+  console.error(
+    JSON.stringify({
+      level: "error",
+      ts: new Date().toISOString(),
+      requestId: req.requestId ?? null,
+      method: req.method,
+      path: req.path,
+      errorName: err.name || "Error",
+      status,
+      message: err.message,
+    })
+  );
+
+  res.status(status).json({
+    error: isTimeout ? "upstream_timeout" : "internal_error",
+    message: isTimeout
+      ? "Upstream service timed out. Please retry shortly."
+      : isProd
+        ? "An unexpected error occurred."
+        : err.message,
     requestId: req.requestId,
   });
 }

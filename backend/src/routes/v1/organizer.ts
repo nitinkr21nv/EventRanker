@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { env } from "../../config/env.js";
 import { requireAuth, requireRole } from "../../middleware/auth.js";
+import { isSafeHttpUrl } from "../../utils/safeFetch.js";
 import {
   buildDedupFingerprint,
   normalizeUrl,
@@ -31,7 +32,11 @@ function serviceHeaders() {
 const organizerEventCreateSchema = z.object({
   title: z.string().trim().min(4).max(160),
   organizer_name: z.string().trim().min(2).max(120),
-  canonical_url: z.string().url().max(300),
+  canonical_url: z
+    .string()
+    .url()
+    .max(300)
+    .refine(isSafeHttpUrl, "Only http:// or https:// URLs are allowed."),
   summary: z.string().trim().min(10).max(400),
   description: z.string().trim().max(2500).optional().default(""),
   mode: z.enum(["online", "offline", "hybrid"]).default("online"),

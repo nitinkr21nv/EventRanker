@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { env, integrationStatus } from "../config/env.js";
+import { fetchWithTimeout } from "../utils/safeFetch.js";
 
 export type AppRole = "student" | "college_admin" | "organizer" | "platform_admin";
 
@@ -58,12 +59,16 @@ export async function requireAuth(
   }
 
   try {
-    const authRes = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, {
-      headers: {
-        apikey: env.SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${token}`,
+    const authRes = await fetchWithTimeout(
+      `${env.SUPABASE_URL}/auth/v1/user`,
+      {
+        headers: {
+          apikey: env.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${token}`,
+        },
       },
-    });
+      8_000
+    );
 
     if (!authRes.ok) {
       res.status(401).json({
@@ -84,7 +89,7 @@ export async function requireAuth(
       return;
     }
 
-    const profileRes = await fetch(
+    const profileRes = await fetchWithTimeout(
       `${env.SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(
         authUser.id
       )}&select=role,college_id&limit=1`,
@@ -93,7 +98,8 @@ export async function requireAuth(
           apikey: env.SUPABASE_ANON_KEY,
           Authorization: `Bearer ${token}`,
         },
-      }
+      },
+      8_000
     );
 
     if (!profileRes.ok) {

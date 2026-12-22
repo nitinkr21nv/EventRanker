@@ -1,7 +1,7 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Current Phase:** **Phase 9 — Complete Live Frontend Integration & Full Lifecycle E2E (Complete & Verified 10/10)**
+**Current Phase:** **Phase 10 — Production Hardening, Security, Performance & QA (Complete)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
@@ -204,6 +204,33 @@
   - Zero new API spend (`tavily=1/100`, `gemini=1/10`): **PASS**.
   - `pnpm typecheck` & `pnpm build`: **PASS**.
 - **Honest Browser E2E Note:** Full API/database/storage lifecycle passed `10/10` live against Supabase + Express; interactive Chrome DevTools browser walkthrough of the newly wired authenticated dashboard tabs was not re-run in this turn (server restarted / Chrome DevTools connection not re-checked).
+
+## Phase 10 Completed (Production Hardening, Security, Performance & QA)
+- **Zero External API Spend in Phase 10:**
+  - **Tavily:** `0` calls (cumulative **`1/100`** dev ceiling; **`999/1000`** total plan remaining).
+  - **Gemini:** `0` calls (cumulative **`1/10`** dev ceiling; **`9/10`** remaining).
+- **Security & Reliability Hardening:**
+  - **Atomic API budget enforcement (`backend/src/services/apiBudget.ts`):** added per-provider async mutex (`withProviderBudgetLock`), `reserveBudgetSlot` pre-reservation rows (`status_code: 102`, fail-closed on DB error), and `finalizeBudgetSlot` settlement. No double-counting with DB rows and zero race conditions under concurrent requests.
+  - **Bounded upstream timeouts (`backend/src/utils/safeFetch.ts`):** `AbortSignal.timeout(...)` wired across Supabase Auth/REST (`8s`), Tavily (`15s`), and Gemini (`20s`) in `auth.ts`, `apiBudget.ts`, `tavilyDiscovery.ts`, and `credibilityEngine.ts`.
+  - **XSS URL scheme protection (`isSafeHttpUrl`):** blocked `javascript:`, `data:`, and `file:` URLs on organizer `canonical_url` (`organizer.ts`) and student `submission_url` (`student.ts`).
+  - **Rate limiter hardening (`backend/src/middleware/rateLimit.ts`, `backend/src/app.ts`):** enabled `app.set("trust proxy", 1)` for accurate client IPs behind Render, added periodic expired-bucket pruning (`.unref()`), and bounded `maxEntries` (`10_000`) to prevent memory leaks.
+  - **Structured JSON error logging (`backend/src/middleware/errorHandler.ts`):** emits single-line JSON error logs without secrets/tokens; classifies `TimeoutError`/`AbortError` as HTTP `504` (`upstream_timeout`) and masks internal messages in production (`500`).
+  - **Secret hygiene verified:** `git ls-files` confirmed `0` tracked `.env` files; regex scan across all 14 `frontend/dist/assets/*.js` bundles confirmed `0` service-role/Tavily/Gemini keys (only `@supabase/supabase-js` SDK's own prefix check literal `sb_secret_` exists).
+- **Performance Optimization (3D Landing Page Preserved Untouched):**
+  - **Route-level code splitting (`frontend/src/App.tsx`):** converted all non-landing routes (`DiscoverPage`, `EventDetailPage`, `AuthPages`, `ProfilePage`, `StudentDashboard`, `CollegeDashboard`, `OrganizerDashboard`, `AdminDashboard`, `NotFoundPage`) to `React.lazy` + `<Suspense>` with a lightweight accessible fallback.
+  - Initial `index-*.js` chunk reduced from **707.64 kB (206.90 kB gzip)** to **598.56 kB (186.56 kB gzip)** (**-109 kB raw / -20.3 kB gzip**); dashboards load on demand (`StudentDashboard` 34.11 kB, `CollegeDashboard` 16.42 kB, `AdminDashboard` 12.06 kB, `AuthPages` 10.41 kB, `EventDetailPage` 9.84 kB, `DiscoverPage` 9.63 kB, `OrganizerDashboard` 8.05 kB, `ProfilePage` 6.09 kB).
+  - **Render cold-start resilience (`frontend/src/lib/apiClient.ts`):** added `apiFetch` helper with `25s` timeout and clear user-facing cold-start wake messages.
+- **Phase 10 Automated Verification Results:**
+  - `pnpm typecheck`: **PASS** (frontend + backend exit 0)
+  - `pnpm build`: **PASS** (code-split Vite build + backend `tsc` clean)
+  - `test-phase10.mjs`: **7/7 PASS** (10 parallel concurrent budget requests capped at 2 -> `granted=2, denied=8, inFlight=0`; fail-closed DB error; XSS URL scheme block; `100ms` timeout abort; rate limiter `429` + `Retry-After`; structured `504`/`500` error handler; secret-exposure scan across 14 JS bundles)
+  - `test-phase9.mjs` full live opportunity lifecycle regression: **10/10 PASS** (temp college/cert/rows/5 users cleaned up; `Tavily=1/100`, `Gemini=1/10` unchanged)
+- **Live Browser QA Findings (`https://eventranker.vercel.app`, Chrome reachable, zero discovery/AI calls):**
+  - `/` (Landing): **PASS** on desktop `1280×800` (3D Opportunity Compass crisp, zero fatal console errors); minor mobile (`390×844`) overlap note where compass sits directly behind CTA buttons.
+  - `/discover`: **PASS** (clean layout, `Verified`, `Needs review`, `demo fixture` badges & filters).
+  - `/student?demo=1` (6 tabs), `/college?demo=1` (5 tabs), `/admin?demo=1` (4 tabs): **PASS** (minor a11y note: 2 form fields missing `id`/`name` attribute).
+  - **CRITICAL DEPLOYMENT FINDING (`/login`):** Live `https://eventranker.vercel.app` is still serving the **stale Phase 2 frontend bundle** (demo role-switcher text instead of Phase 3–10 live Supabase Auth UI). Pushing `main` and triggering/verifying a fresh Vercel production deploy is required so production reflects Phases 3–10.
+  - Non-fatal CSP note: browser reported `eval` blocked by CSP across routes (safe; from dev/extension or third-party script).
 
 ## 3. Feature Readiness Matrix
 | Area | Status | Notes |

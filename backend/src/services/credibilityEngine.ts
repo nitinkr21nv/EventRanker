@@ -2,11 +2,13 @@ import { z } from "zod";
 import { env, integrationStatus } from "../config/env.js";
 import { sha256Hex } from "./discoveryUtils.js";
 import {
-  getBudgetSnapshot,
+  finalizeBudgetSlot,
   getCachedDiscovery,
   logApiUsage,
+  reserveBudgetSlot,
   setCachedDiscovery,
 } from "./apiBudget.js";
+import { fetchWithTimeout } from "../utils/safeFetch.js";
 
 export interface EventForVerification {
   id: string;
@@ -171,8 +173,13 @@ export async function verifyPendingBatch(options: {
     if (options.cacheOnly) throw new Error("cache_miss_only_mode");
     if (!integrationStatus.geminiConfigured) throw new Error("gemini_not_configured");
 
-    const budget = await getBudgetSnapshot("gemini");
-    if (!budget.canSpendOne) throw new Error("gemini_budget_exceeded");
+    const reservation = await reserveBudgetSlot({
+      provider: "gemini",
+      endpoint: "generateContent:verify_batch",
+      actorId: options.actorId,
+      credits: 1,
+    });
+    if (!reservation) throw new Error("gemini_budget_exceeded");
 
     const prompt = buildVerificationPrompt(options.events);
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -180,29 +187,32 @@ export async function verifyPendingBatch(options: {
     )}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
 
     const started = Date.now();
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: "application/json",
+    let res: Response;
+    try {
+      res = await fetchWithTimeout(
+        endpoint,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: "application/json",
+            },
+          }),
         },
-      }),
-    });
+        20_000
+      );
+    } catch (err) {
+      const latencyMs = Date.now() - started;
+      await finalizeBudgetSlot(reservation, { statusCode: 504, latencyMs });
+      throw err;
+    }
     const latencyMs = Date.now() - started;
 
     requestsUsed = 1;
-    await logApiUsage({
-      provider: "gemini",
-      endpoint: "generateContent:verify_batch",
-      actorId: options.actorId,
-      cacheHit: false,
-      creditsUsed: 1,
-      statusCode: res.status,
-      latencyMs,
-    });
+    await finalizeBudgetSlot(reservation, { statusCode: res.status, latencyMs });
 
     if (!res.ok) {
       throw new Error(`gemini_http_${res.status}`);

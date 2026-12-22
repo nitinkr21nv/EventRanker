@@ -6,11 +6,24 @@ interface Bucket {
 }
 
 /**
- * Lightweight zero-dependency in-memory rate limiter.
+ * Lightweight zero-dependency in-memory rate limiter with periodic pruning.
  * Replace with Redis/Upstash store before multi-instance production scaling.
  */
-export function createRateLimiter(options: { windowMs: number; max: number }) {
+export function createRateLimiter(options: {
+  windowMs: number;
+  max: number;
+  maxEntries?: number;
+}) {
   const buckets = new Map<string, Bucket>();
+  const maxEntries = options.maxEntries ?? 10_000;
+
+  const timer = setInterval(() => {
+    const now = Date.now();
+    for (const [key, bucket] of buckets) {
+      if (now >= bucket.resetAt) buckets.delete(key);
+    }
+  }, Math.max(30_000, options.windowMs));
+  timer.unref?.();
 
   return (req: Request, res: Response, next: NextFunction): void => {
     const now = Date.now();
@@ -18,6 +31,10 @@ export function createRateLimiter(options: { windowMs: number; max: number }) {
     const current = buckets.get(key);
 
     if (!current || now >= current.resetAt) {
+      if (buckets.size >= maxEntries) {
+        const oldestKey = buckets.keys().next().value;
+        if (oldestKey) buckets.delete(oldestKey);
+      }
       buckets.set(key, { count: 1, resetAt: now + options.windowMs });
       next();
       return;

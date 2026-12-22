@@ -48,7 +48,8 @@
 - [x] Verify full opportunity lifecycle E2E including real private 2 MB certificate upload/signed URL & cross-college notice isolation (`10/10 PASS`, `0` new API spend).
 
 ## Phase 7 · Days 36–40: Hardening, UI Review, Testing & Submission
-- [ ] Run Impeccable UI review and Hallmark accessibility/responsive sweep.
-- [ ] Verify security hygiene (RLS tests, no exposed keys, signed URL expiry, input validation).
-- [ ] Add end-to-end verification tests for core student, college, and admin flows.
-- [ ] Finalize deployment configuration, OJT report documentation, and demo walkthrough.
+- [x] Verify security hygiene (atomic budget reservation, timeouts, XSS URL checks, rate-limiter pruning, structured JSON logs, secret scan — `7/7 PASS`).
+- [x] Optimize frontend bundle via route-level `React.lazy` code splitting (`-109 kB` initial JS chunk) and add Render cold-start `apiFetch` helper.
+- [x] Re-run full live opportunity lifecycle E2E regression (`10/10 PASS`, `0` new API spend, temp data cleaned up).
+- [ ] Run Impeccable UI review and interactive Chrome DevTools sweep across authenticated tabs (when Chrome remote debugging is active).
+- [ ] Finalize OJT report documentation and demo walkthrough.
