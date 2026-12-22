@@ -1,13 +1,14 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Deployment Status:** **Frontend LIVE on Vercel** · **GitHub Connected (`main` auto-deploy)** · **Render Blueprint ready (manual OAuth activation required)**
+**Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
-## Live Deployment Links
+## Live Deployment Links (Verified)
 - **GitHub:** https://github.com/nitinkr21nv/EventRanker (`main`, zero `.env`/secret files committed)
-- **Frontend (Vercel Production):** https://eventranker.vercel.app (all 8 tested routes return HTTP `200`, SPA rewrite + security headers via `frontend/vercel.json`, connected to GitHub `main`)
-- **Backend (Render Blueprint):** `render.yaml` pushed (`plan: free`, `autoDeploy: true`, `healthCheckPath: /api/health`, `CORS_ORIGIN=https://eventranker.vercel.app,http://localhost:5173`). Needs one-time activation in Render Dashboard with the 5 secret values from local `backend/.env`.
+- **Frontend (Vercel Production):** https://eventranker.vercel.app (all 8 tested routes return HTTP `200`, `VITE_API_BASE_URL=https://eventranker-api.onrender.com`, SPA rewrite + security headers via `frontend/vercel.json`, auto-deploys from `main`)
+- **Backend (Render Free Tier):** https://eventranker-api.onrender.com (`Deploy succeeded | Live`, `plan: free`, `autoDeploy: true` via `render.yaml` Blueprint, `healthCheckPath: /api/health`, `CORS_ORIGIN=https://eventranker.vercel.app,http://localhost:5173`)
+  - Verified live `6/6`: `/api/health` (`200`, CORS allowed for `https://eventranker.vercel.app`, `supabase/tavily/gemini: configured`), `/api` (`200`), `/api/v1/events` (`200`, `source: supabase_rls`), `/api/v1/auth/me` (`401` no token), `/api/v1/admin/budgets` (`401` no token), `/api/nonexistent` (`404`).
 
 ## 1. Verified Infrastructure & Security
 - **Supabase Host:** `bljfppnsdqnclzhtruzy.supabase.co`
@@ -45,7 +46,7 @@
 | College administration & notices/approvals | Demo UI (`localStorage`) | Persists across refresh; needs Postgres CRUD endpoints |
 | Private certificate upload & signed URLs | Bucket ready | Storage bucket & RLS verified; Express upload/signed-URL endpoint pending |
 | Super Admin / platform moderation | Demo UI (`localStorage`) | Review queue & API budget meters UI complete; `/api/v1/admin/budgets` live & protected |
-| Deployment config (`vercel.json` / `render.yaml`) | Complete | Vercel live & auto-deploying from `main`; Render Blueprint ready for 1-click activation |
+| Deployment config (`vercel.json` / `render.yaml`) | Complete | Both Vercel frontend and Render free backend live & auto-deploying from `main` |
 
 ## 4. Test Results (2026-12-22)
 - **`pnpm typecheck`:** PASS (frontend + backend exit 0)
