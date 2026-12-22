@@ -16,8 +16,8 @@
 - [x] Rename `frontend/.env` keys to `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (verified).
 - [x] Implement live Supabase Auth (signup/login/logout/email verification/password recovery/persistent sessions) and JWT verification middleware in Express.
 - [x] Implement Express role guards (`student`, `college_admin`, `organizer`, `platform_admin`), `PATCH /api/v1/profile`, `/profile` onboarding page, and `ProtectedRoute`.
-- [ ] Execute additive migration `supabase/migrations/0002_auth_profiles_and_roles.sql` in Supabase SQL Editor (manual one-time step).
-- [ ] Run multi-account live RLS test once test users are created in Supabase Auth.
+- [x] Execute additive migration `supabase/migrations/0002_auth_profiles_and_roles.sql` in Supabase SQL Editor (`organizer` role, `onboarding_completed`, `on_auth_user_created` trigger, 17/17 RLS tables verified).
+- [x] Run multi-account live E2E auth/RLS/RBAC/escalation test suite (`14/14 PASS`, temporary test accounts cleaned up).
 
 ## Phase 3 · Days 13–19: Multi-Source Discovery & Duplicate Prevention
 - [ ] Implement `discovery_cache` and hard free-tier budget guardrails (`api_usage_logs`).

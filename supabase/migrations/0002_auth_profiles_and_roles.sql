@@ -52,11 +52,13 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 -- 4. Organizer RLS policies on public.events (strictly own events, pending on insert)
+-- Uses ::text comparison so this entire migration runs safely in a single
+-- transaction right after ALTER TYPE ... ADD VALUE (avoids Postgres 55P04).
 drop policy if exists events_organizer_read_own on public.events;
 create policy events_organizer_read_own on public.events
   for select to authenticated
   using (
-    public.current_user_role() = 'organizer'
+    public.current_user_role()::text = 'organizer'
     and created_by = (select auth.uid())
   );
 
@@ -64,7 +66,7 @@ drop policy if exists events_organizer_insert_pending on public.events;
 create policy events_organizer_insert_pending on public.events
   for insert to authenticated
   with check (
-    public.current_user_role() = 'organizer'
+    public.current_user_role()::text = 'organizer'
     and created_by = (select auth.uid())
     and verification_status = 'pending'
     and credibility_score is null
@@ -75,10 +77,10 @@ drop policy if exists events_organizer_update_own on public.events;
 create policy events_organizer_update_own on public.events
   for update to authenticated
   using (
-    public.current_user_role() = 'organizer'
+    public.current_user_role()::text = 'organizer'
     and created_by = (select auth.uid())
   )
   with check (
-    public.current_user_role() = 'organizer'
+    public.current_user_role()::text = 'organizer'
     and created_by = (select auth.uid())
   );

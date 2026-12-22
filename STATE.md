@@ -1,7 +1,7 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Current Phase:** **Phase 3 — Real Supabase Auth, Profile Onboarding & RBAC (Implemented & Deployed)**
+**Current Phase:** **Phase 3 — Real Supabase Auth, Profile Onboarding & RBAC (Complete & Live-Verified 14/14)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
@@ -55,7 +55,21 @@
   - `pnpm build`: PASS (`index-BJB_yi9A.js` 664.01 kB / gzip 198.67 kB; lazy `OpportunityScene-DjrCB57s.js` 560.00 kB / gzip 140.07 kB; backend `tsc` clean)
   - `0002_auth_profiles_and_roles.sql`: **PASS** (`pg-query-emscripten`, 11 statements)
   - Backend Auth/RBAC smoke tests: **9/9 PASS** (all protected routes return `401` on missing/forged tokens)
-- **Manual Step Remaining (One-Time SQL):** Run `supabase/migrations/0002_auth_profiles_and_roles.sql` once in Supabase SQL Editor to enable the `organizer` role enum value, `onboarding_completed` column, and automatic `on_auth_user_created` profile trigger.
+- **Additive SQL migration APPLIED & VERIFIED in live Supabase (`bljfppnsdqnclzhtruzy`):**
+  - `user_roles`: `{student,college_admin,platform_admin,organizer}`
+  - `has_onboarding_col`: `true`
+  - `has_signup_trigger`: `true` (`on_auth_user_created`)
+  - `organizer_policies`: `3` (`::text = 'organizer'` for enum transaction safety, avoiding `55P04`)
+  - `rls_tables_count`: `17`
+- **Live End-to-End Auth, RLS & RBAC Suite (`14/14 PASS`, temporary test users cleaned up):**
+  - Test account creation & real password login (A & B): `PASS`
+  - `on_auth_user_created` auto-created Student A profile (`role=student`, `is_authorized=false`, `onboarding_completed=false`): `PASS`
+  - `PATCH /api/v1/profile` on live Render persisted `department=Computer Engineering` to Supabase: `PASS`
+  - Blocked self-escalation `role->platform_admin` (`400`), `is_authorized->true` (`400`), `college_id` change (`400`): `PASS`
+  - Cross-student RLS isolation (Student A reading Student B's profile returned `0` rows): `PASS`
+  - Live Render RBAC matrix with Student JWT: `/api/v1/auth/me` (`200`), `/api/v1/student/access` (`200`), `/api/v1/college/access` (`403`), `/api/v1/organizer/access` (`403`), `/api/v1/admin/budgets` (`403`): `PASS`
+  - `POST /auth/v1/logout` (`204`): `PASS`
+  - Cleanup: removed all `4` temporary `e2e.student.*` test accounts.
 
 ## 3. Feature Readiness Matrix
 | Area | Status | Notes |
