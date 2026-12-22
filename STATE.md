@@ -1,7 +1,7 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Current Phase:** **Phase 8 — Organizer Dashboard, Moderation Wiring & 4-Role Live E2E (Complete & Verified 12/12)**
+**Current Phase:** **Phase 9 — Complete Live Frontend Integration & Full Lifecycle E2E (Complete & Verified 10/10)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
@@ -184,6 +184,26 @@
   - Zero new API spend (`tavily=1/100`, `gemini=1/10`): **PASS**.
   - `pnpm typecheck` & `pnpm build`: **PASS**.
 - **Honest Remaining Frontend Wiring Note:** `StudentDashboard.tsx` and `CollegeDashboard.tsx` individual CRUD tabs still display local demo fixtures while authenticated backend CRUD endpoints (`/api/v1/student/*`, `/api/v1/college/*`, `/api/v1/teams/*`) are fully live and tested.
+
+## Phase 9 Completed (Full Live Student & College Dashboards + Complete Lifecycle E2E)
+- **Zero External API Spend in Phase 9:**
+  - **Tavily:** `0` calls (cumulative **`1/100`** dev ceiling; **`999/1000`** total plan remaining).
+  - **Gemini:** `0` calls (cumulative **`1/10`** dev ceiling; **`9/10`** remaining).
+- **Live Authenticated Dashboards (Zero Silent Demo Fallback):**
+  - `frontend/src/components/student/LiveStudentDashboard.tsx` (mounted by `StudentDashboard.tsx` whenever authenticated): live recommendations (`GET /api/v1/recommendations`), grounded assistant (`POST /api/v1/assistant/query`), bookmarks CRUD, applications/participations, team finder + join requests, achievements, college notices, student approval requests, and **real private 2 MB certificate upload** (SHA-256 checksum + signed upload URL + 120s signed download URL).
+  - `frontend/src/components/college/LiveCollegeDashboard.tsx` (mounted by `CollegeDashboard.tsx` whenever authenticated): live college analytics, student roster + authorization toggle, notice creation, and approval decisions (same-college RLS scoped).
+  - Demo mode remains strictly isolated when signed out.
+- **Phase 9 Full Lifecycle E2E Test Results (`10/10 PASS`, temp college/cert/rows/5 users cleaned up):**
+  - Created temporary college tenant: **PASS**.
+  - Organizer submits pending event → Admin approves (`event_reviews`): **2/2 PASS**.
+  - Student receives ranked recommendation (`0` AI calls) → Grounded assistant answers with citation (`0` AI calls): **2/2 PASS**.
+  - Student bookmarks & applies: **PASS**.
+  - College publishes notice → visible to same-college Student A (`1`), hidden from Student B (`0`): **PASS**.
+  - Student submits duty-leave request → College approves: **PASS**.
+  - Private PDF certificate uploaded (`put=200`), metadata saved (`meta=201`), owner signed URL (`200`), cross-user blocked (`404`): **PASS**.
+  - Zero new API spend (`tavily=1/100`, `gemini=1/10`): **PASS**.
+  - `pnpm typecheck` & `pnpm build`: **PASS**.
+- **Honest Browser E2E Note:** Full API/database/storage lifecycle passed `10/10` live against Supabase + Express; interactive Chrome DevTools browser walkthrough of the newly wired authenticated dashboard tabs was not re-run in this turn (server restarted / Chrome DevTools connection not re-checked).
 
 ## 3. Feature Readiness Matrix
 | Area | Status | Notes |

@@ -44,7 +44,8 @@
 - [x] Build Organizer API (`organizer.ts`) & `OrganizerDashboard.tsx` (`/organizer`, ownership-checked moderation history, cannot self-approve).
 - [x] Connect Organizer submissions to Platform Admin moderation queue & `event_reviews` audit trail.
 - [x] Verify complete 4-role live E2E workflow (`student`, `college_admin`, `organizer`, `platform_admin` — `12/12 PASS`, `0` new API spend).
-- [ ] Switch remaining individual `StudentDashboard` & `CollegeDashboard` tabs from demo state to live API calls when signed in (honest remaining item).
+- [x] Switch remaining individual `StudentDashboard` & `CollegeDashboard` tabs to live APIs when authenticated (`LiveStudentDashboard.tsx`, `LiveCollegeDashboard.tsx` — zero silent demo fallback).
+- [x] Verify full opportunity lifecycle E2E including real private 2 MB certificate upload/signed URL & cross-college notice isolation (`10/10 PASS`, `0` new API spend).
 
 ## Phase 7 · Days 36–40: Hardening, UI Review, Testing & Submission
 - [ ] Run Impeccable UI review and Hallmark accessibility/responsive sweep.

@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { Bookmark, Lock, Plus } from "lucide-react";
 import { DashboardShell } from "../components/DashboardShell";
 import { EmptyState, ScoreMeter, StatusTag, verificationTone } from "../components/UIPrimitives";
+import { useAuth } from "../context/AuthContext";
 import { useDemoState } from "../context/DemoStateContext";
+import { LiveStudentDashboard } from "../components/student/LiveStudentDashboard";
 import {
   INITIAL_ACHIEVEMENTS,
   INITIAL_CERTIFICATES,
@@ -16,6 +18,14 @@ import {
 } from "../components/student/ComparisonAndAssistant";
 
 export function StudentDashboard() {
+  const { user, session } = useAuth();
+  if (user && session?.access_token) {
+    return <LiveStudentDashboard />;
+  }
+  return <DemoStudentDashboard />;
+}
+
+function DemoStudentDashboard() {
   const {
     events,
     bookmarks,

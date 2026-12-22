@@ -1,9 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { DashboardShell } from "../components/DashboardShell";
 import { ScoreMeter, StatusTag } from "../components/UIPrimitives";
+import { useAuth } from "../context/AuthContext";
 import { useDemoState } from "../context/DemoStateContext";
+import { LiveCollegeDashboard } from "../components/college/LiveCollegeDashboard";
 
 export function CollegeDashboard() {
+  const { user, session } = useAuth();
+  if (user && session?.access_token) {
+    return <LiveCollegeDashboard />;
+  }
+  return <DemoCollegeDashboard />;
+}
+
+function DemoCollegeDashboard() {
   const {
     students,
     toggleStudentAuthorized,
