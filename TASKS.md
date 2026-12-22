@@ -55,6 +55,6 @@
 - [x] Fix mobile hero CTA readability, form `id`/`name` attributes, and stale Phase 2 banner text.
 - [x] Run Phase 11B controlled discovery (`2` Tavily credits, `1` duplicate merged, `0` cache-hit credits) + `1` Gemini batch attempt (`503`, 0 retries); keep all `14` real events out of public feed (`anon=0`) awaiting approval.
 - [x] Complete Phase 11B manual moderation cleanup (`3` blog articles rejected with `event_reviews` audit rows, `3` AMP URLs normalized, `6` expired/closed statuses corrected, `6` genuine live open Indian hackathons added as unpublished `pending` with `credibility_score: null`, `0` Tavily / `0` Gemini calls).
-- [ ] Approve/reject final `20` candidates in Admin moderation queue (awaiting user decision; `anon=0`).
-- [ ] Run interactive authenticated browser walkthrough with real user credentials when ready.
+- [x] Final Phase 11B publication: published `#2–7` (6 live open Indian hackathons, `aiScore=null`, fee status unconfirmed), archived `#8–13`, rejected `#17 RebelHacks`, kept `#1` & `#14–16` in `needs_review`, logged `16/16` audit rows in `audit_logs`, added deterministic expired-event filter on `/recommendations`, fixed `EventDetailPage` live badge/evidence/source fallback, and verified live `/discover` (`6/6` real events, `0` Tavily / `0` Gemini calls).
+- [ ] Run interactive authenticated browser walkthrough with real user credentials when ready (Phase 11C+).
 - [ ] Finalize OJT report documentation and live AI demo walkthrough.

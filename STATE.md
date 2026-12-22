@@ -1,7 +1,7 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Current Phase:** **Phase 11B — Controlled Live Opportunity Discovery & AI Verification (Complete — Awaiting Publication Approval)**
+**Current Phase:** **Phase 11B — FINAL PUBLICATION COMPLETE (6 Live Verified Events Published; Stopped Before Phase 11C)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
@@ -285,7 +285,22 @@
   - **Verified 4 Devpost events via web search** (raw HTTP fetch hit `403` bot-protection; dates confirmed for Jan–Mar 2027 US in-person events; `RebelHacks 2027` flagged for `"John Doe"` placeholder — all 4 kept `needs_review`).
   - **Manually curated 6 genuinely LIVE & OPEN Indian college hackathons** (strictly `pending`, `credibility_score: null`, `verification_type: manual_unstop_api` — NO fabricated Gemini scores): `INNERVE 11` (AIT Pune), `Hackcelerate '27` (SRM Ramapuram), `KU Hackathon 2027` (Kalinga University), `UI/UX Showdown` (IIIT Bhubaneswar), `NeuraMorphix HackForge 2.0` (SRMIST Chennai), `Winter Data analytics Hackathon` (Product Space).
   - **Final DB Matrix (`TOTAL = 20`, `PUBLIC_ANON_FEED_COUNT = 0`):** `pending:registration_open=6`, `needs_review:registration_open=5`, `needs_review:registration_closed=1`, `needs_review:completed=5`, `rejected:registration_open=3`.
-- **Status:** Stopped before Phase 11C. Awaiting explicit user approval for which candidates to verify/publish or reject.
+- **Final Phase 11B Publication Executed (0 Tavily calls, 0 Gemini calls):**
+  - **Published `6` live, open Indian college hackathons** (`verification_status = 'verified'`, `credibility_score = null`, fee status explicitly marked unknown / NOT labeled free, `manually_verified: true`):
+    1. `Winter Data analytics Hackathon` (Product Space, online, deadline `2026-12-27`)
+    2. `INNERVE 11` (AIT Pune, offline, deadline `2026-12-31`)
+    3. `Hackcelerate '27` (SRM Ramapuram Chennai, offline, deadline `2027-01-20`)
+    4. `KU Hackathon 2027` (Kalinga University Raipur, hybrid, deadline `2027-01-21`)
+    5. `UI/UX Showdown (D3 2026 Tech Fest)` (IIIT Bhubaneswar, online, deadline `2027-02-06`)
+    6. `NeuraMorphix HackForge 2.0` (SRMIST Kattankulathur Chennai, online, deadline `2027-02-09`)
+  - **Archived `#8–13`** (`lifecycle_status = 'archived'`, records retained, unpublished).
+  - **Rejected `#17 RebelHacks 2027`** (confirmed `"John Doe"` placeholder text + HTTP `403`).
+  - **Kept `#1 Interloop AI Hackathon` & `#14–16` US Devpost** unpublished in `needs_review`.
+  - **Persisted `16 / 16` immutable moderation audit rows** in `public.audit_logs` (`event_reviews.reviewer_id` stays strictly `NOT NULL` for real `platform_admin` users — security preserved).
+  - **Deterministic expired-event filter** added to `GET /api/v1/recommendations` (`backend/src/routes/v1/index.ts`, 0 AI calls).
+  - **Event Detail UI fixes** (`frontend/src/pages/EventDetailPage.tsx`): live `live source` badge (replaces hardcoded `is_demo = true`), renders manual verification evidence (`fee_note`, `organizer_verified`, `verified_at`), and falls back to `canonical_url` under Source links.
+  - **Live Browser & API Verification:** `GET https://eventranker-api.onrender.com/api/v1/events` returns `200`, `source=supabase_rls`, `count=6`; live `https://eventranker.vercel.app/discover` renders all 6 live events and `"INNERVE"` search filters to `1 of 6`.
+- **Status:** **Phase 11B COMPLETE.** Stopped before Phase 11C.
 
 ## 3. Feature Readiness Matrix
 | Area | Status | Notes |

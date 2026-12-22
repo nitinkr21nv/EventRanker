@@ -41,6 +41,13 @@ interface LiveDetailPayload {
       explanation?: string;
       evidence_references?: string[];
       warning_indicators?: string[];
+      manually_verified?: boolean;
+      verification_type?: string;
+      official_url?: string;
+      organizer_verified?: string;
+      registration_status?: string;
+      fee_note?: string;
+      verified_at?: string;
     };
     is_demo?: boolean;
   };
@@ -113,6 +120,23 @@ export function EventDetailPage() {
           verification: liveDetail.event.verification_status,
           credibilityScore: liveDetail.event.credibility_score,
           credibilityNotes: [
+            ...(liveDetail.event.credibility_evidence?.manually_verified
+              ? [
+                  `Manually verified (${liveDetail.event.credibility_evidence.verification_type ?? "official source"}). No AI credibility score fabricated.`,
+                ]
+              : []),
+            ...(liveDetail.event.credibility_evidence?.organizer_verified
+              ? [`Organizer confirmed: ${liveDetail.event.credibility_evidence.organizer_verified}`]
+              : []),
+            ...(liveDetail.event.credibility_evidence?.registration_status
+              ? [`Registration status at check: ${liveDetail.event.credibility_evidence.registration_status}`]
+              : []),
+            ...(liveDetail.event.credibility_evidence?.fee_note
+              ? [liveDetail.event.credibility_evidence.fee_note]
+              : []),
+            ...(liveDetail.event.credibility_evidence?.verified_at
+              ? [`Checked at: ${liveDetail.event.credibility_evidence.verified_at.slice(0, 10)}`]
+              : []),
             ...(liveDetail.event.credibility_evidence?.explanation
               ? [liveDetail.event.credibility_evidence.explanation]
               : []),
@@ -121,14 +145,34 @@ export function EventDetailPage() {
               (w) => `Warning: ${w}`
             ),
           ],
-          sources: (liveDetail.sources ?? []).map((s) => ({
-            id: s.id,
-            platform: s.discovered_via,
-            url: s.source_url,
-            snippet: s.raw_snippet ?? "",
-            trustTier: 4,
-            discoveredVia: "tavily" as const,
-          })),
+          sources:
+            (liveDetail.sources ?? []).length > 0
+              ? liveDetail.sources.map((s) => ({
+                  id: s.id,
+                  platform: s.discovered_via,
+                  url: s.source_url,
+                  snippet: s.raw_snippet ?? "",
+                  trustTier: 4,
+                  discoveredVia: "tavily" as const,
+                }))
+              : liveDetail.event.canonical_url || liveDetail.event.credibility_evidence?.official_url
+                ? [
+                    {
+                      id: `official-${liveDetail.event.id}`,
+                      platform: "Official registration page",
+                      url:
+                        liveDetail.event.canonical_url ||
+                        liveDetail.event.credibility_evidence?.official_url ||
+                        "",
+                      snippet:
+                        liveDetail.event.credibility_evidence?.manually_verified
+                          ? "Direct source URL verified manually (zero AI score fabricated)."
+                          : "Direct canonical listing URL.",
+                      trustTier: 4,
+                      discoveredVia: "tavily" as const,
+                    },
+                  ]
+                : [],
           isDemo: Boolean(liveDetail.event.is_demo),
         }
       : undefined);
@@ -180,7 +224,7 @@ export function EventDetailPage() {
               <StatusTag tone="neutral">{formatLifecycleLabel(event.lifecycle)}</StatusTag>
               <StatusTag tone="neutral">{formatModeLabel(event.mode)}</StatusTag>
               <span className="er-mono text-[12px]" style={{ color: "var(--ink-muted)" }}>
-                is_demo = true
+                {event.isDemo ? "is_demo = true" : "live source"}
               </span>
             </div>
 

@@ -627,12 +627,25 @@ v1Router.get("/recommendations", requireAuth, async (req, res) => {
     ]);
 
     const profRows = profRes.ok ? ((await profRes.json()) as RankingProfile[]) : [];
-    const events = evRes.ok ? ((await evRes.json()) as RankingEvent[]) : [];
-    const ranked = rankOpportunities(events, profRows[0] ?? {});
+    const allVerified = evRes.ok ? ((await evRes.json()) as RankingEvent[]) : [];
+    const nowMs = Date.now();
+    // Deterministic date & lifecycle filter: automatically exclude expired/closed/archived events (0 AI calls)
+    const openEvents = allVerified.filter((ev) => {
+      if (["registration_closed", "completed", "archived"].includes(ev.lifecycle_status)) {
+        return false;
+      }
+      if (ev.registration_deadline) {
+        const deadlineMs = Date.parse(ev.registration_deadline);
+        if (!Number.isNaN(deadlineMs) && deadlineMs < nowMs) return false;
+      }
+      return true;
+    });
+    const ranked = rankOpportunities(openEvents, profRows[0] ?? {});
 
     res.json({
       engine: "deterministic-eventrank-v1",
       aiCallsUsed: 0,
+      excludedExpiredCount: allVerified.length - openEvents.length,
       count: ranked.length,
       items: ranked,
       requestId: req.requestId,

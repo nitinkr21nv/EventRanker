@@ -7,7 +7,7 @@ AI-powered hackathon discovery, verification, recommendation, and college partic
 - **Frontend (Vercel Production):** https://eventranker.vercel.app
 - **Backend API (Render Free Tier):** https://eventranker-api.onrender.com
   - Health check: https://eventranker-api.onrender.com/api/health
-  - Public events (RLS): https://eventranker-api.onrender.com/api/v1/events
+  - Public verified events (RLS, **6 live open Indian hackathons**): https://eventranker-api.onrender.com/api/v1/events
 
 Both **Vercel** and **Render** auto-deploy on pushes to `main` (`render.yaml` Blueprint + Vercel Git integration).
 
