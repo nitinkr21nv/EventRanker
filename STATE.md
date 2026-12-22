@@ -1,7 +1,7 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Current Phase:** **Phase 4 — Automated Opportunity Discovery & Data Engineering (Complete & Verified 11/11)**
+**Current Phase:** **Phase 5 — Gemini AI Verification & Trust Engine (Complete & Verified 12/12)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
@@ -94,6 +94,31 @@
   - Second identical call (cache hit): `cacheHit=true, credits=0, merged=5` -> **PASS**.
   - Budget ledger (`tavily=1/100`, `left=99`, `gemini=0`): **PASS**.
   - Tavily `/usage` check (`plan_usage=0/1000` async reporting lag; local ledger conservatively counts `1` spent): **PASS**.
+  - `pnpm typecheck` & `pnpm build`: **PASS**.
+
+## Phase 5 Completed (Gemini AI Verification, Prompt-Injection Guards & Human Moderation)
+- **Model Verified Read-Only (`GET /v1beta/models`):** `gemini-2.5-flash` available on free tier (`200`).
+- **API Usage Accounting (Cumulative Across Phases 4–5):**
+  - **Gemini:** **`1` single batched request** (evaluated all 5 pending events at once; `9` remaining in conservative `10`-request dev ceiling; **0** retries, **7-day content-hash cache** prevents repeat analysis).
+  - **Tavily:** **`0` calls in Phase 5** (cumulative remains **`1/100`** dev ceiling, **`999/1000`** plan remaining).
+- **Credibility Engine Added (`backend/src/services/credibilityEngine.ts`):**
+  - Prompt-injection hardening (`sanitizeUntrustedText` strips control chars and closing `<untrusted_event_json>` tags).
+  - Deterministic rule warnings (`computeRuleWarnings`: missing deadline, `"John Doe"` placeholder text, `/amp` URL, title/summary year mismatch, fee mentions) merged with AI output — hallucinations cannot erase real flags.
+  - Strict Zod schema validation (`batchAssessmentSchema`, score `0..100`, confidence `low|medium|high`, advisory `recommended_status`).
+  - Advisory only: persists `credibility_score` + structured `credibility_evidence` on `events` and routes strictly to `needs_review` (never auto-publishes without human approval).
+- **API Endpoints Added (`backend/src/routes/v1/index.ts`):**
+  - `GET /api/v1/events/:slug`: public RLS-enforced detail endpoint with `credibility_evidence` & `event_source_links`.
+  - `GET /api/v1/admin/events/queue` (`platform_admin` only): pending & `needs_review` moderation queue.
+  - `POST /api/v1/admin/verify/batch` (`platform_admin` only): manual batched Gemini advisory trigger (no automatic/recurring runs).
+  - `POST /api/v1/admin/events/:id/review` (`platform_admin` only): final approve/reject/needs_review decision writing immutable `event_reviews` audit rows.
+  - `GET /api/v1/admin/reviews` (`platform_admin` only): immutable moderation audit trail.
+- **Phase 5 Test Results (`12/12 PASS`):**
+  - Prompt-injection sanitizer, rule warnings (`warnings=5`), Zod out-of-range rejection (`150`): **3/3 PASS**.
+  - Auth guards on all 4 moderation/verify endpoints (`401` without JWT): **4/4 PASS**.
+  - Live batched Gemini verification (`model=gemini-2.5-flash`, `requests=1`, `assessed=5`): advisory scores `45/high/needs_review` (Interloop year mismatch), `50/high/needs_review` (HackTCNJ, HenHacks, DragonHacks), `30/high/needs_review` (RebelHacks `"John Doe"` judges) -> **PASS**.
+  - Second identical batch (`cacheHit=true, requests=0`): **PASS**.
+  - Public anon feed remains empty (`anon_rows=0`) until human approval: **PASS**.
+  - Budget ledger (`tavily=1/100`, `gemini=1/10`, `left=9`): **PASS**.
   - `pnpm typecheck` & `pnpm build`: **PASS**.
 
 ## 3. Feature Readiness Matrix

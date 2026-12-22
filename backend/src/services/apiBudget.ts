@@ -7,6 +7,7 @@ import { env, integrationStatus } from "../config/env.js";
  */
 export const TAVILY_PLAN_LIMIT = 1000;
 export const TAVILY_DEV_MAX_CREDITS = 100; // 10% hard ceiling
+export const GEMINI_DEV_MAX_REQUESTS = 10; // Conservative <=10% dev cap (0 Tavily calls in Phase 5)
 
 export interface BudgetSnapshot {
   provider: "tavily" | "gemini";
@@ -31,7 +32,8 @@ export async function getBudgetSnapshot(provider: "tavily" | "gemini"): Promise<
   const dailyLimit = provider === "tavily" ? env.TAVILY_DAILY_BUDGET : env.GEMINI_DAILY_BUDGET;
   const monthlyLimit =
     provider === "tavily" ? env.TAVILY_MONTHLY_BUDGET : env.GEMINI_MONTHLY_BUDGET;
-  const devCeiling = provider === "tavily" ? TAVILY_DEV_MAX_CREDITS : 0; // 0 Gemini calls in Phase 4
+  const devCeiling =
+    provider === "tavily" ? TAVILY_DEV_MAX_CREDITS : GEMINI_DEV_MAX_REQUESTS;
 
   if (!integrationStatus.supabaseAdminConfigured) {
     return {

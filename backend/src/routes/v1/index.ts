@@ -4,8 +4,30 @@ import { env, integrationStatus } from "../../config/env.js";
 import { requireAuth, requireRole } from "../../middleware/auth.js";
 import { getBudgetSnapshot, TAVILY_PLAN_LIMIT } from "../../services/apiBudget.js";
 import { runManualDiscovery } from "../../services/tavilyDiscovery.js";
+import {
+  verifyPendingBatch,
+  type EventForVerification,
+} from "../../services/credibilityEngine.js";
 
 export const v1Router = Router();
+
+const moderationDecisionSchema = z.object({
+  decision: z.enum(["verified", "needs_review", "rejected"]),
+  notes: z.string().trim().min(5).max(500),
+});
+
+const verifyBatchSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(10).optional().default(5),
+  cacheOnly: z.boolean().optional().default(false),
+});
+
+function serviceHeaders() {
+  return {
+    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    "Content-Type": "application/json",
+  };
+}
 
 const discoveryRunSchema = z.object({
   query: z.string().trim().min(3).max(160),
@@ -337,6 +359,222 @@ v1Router.post("/discovery/run", requireAuth, requireRole("platform_admin"), asyn
             : "Manual discovery request failed.",
       requestId: req.requestId,
     });
+  }
+});
+
+/**
+ * GET /api/v1/events/:slug
+ * Public detail endpoint (RLS-enforced via anon key) including credibility evidence
+ * and attributed source links.
+ */
+v1Router.get("/events/:slug", async (req, res) => {
+  if (!integrationStatus.supabaseConfigured) {
+    res.status(404).json({ error: "not_found", message: "Event not found.", requestId: req.requestId });
+    return;
+  }
+
+  try {
+    const slug = String(req.params.slug).trim();
+    const r = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/events?slug=eq.${encodeURIComponent(
+        slug
+      )}&select=id,slug,title,organizer_name,canonical_url,summary,description,mode,location,registration_deadline,starts_at,ends_at,lifecycle_status,verification_status,credibility_score,credibility_evidence,is_demo,tags,required_skills&limit=1`,
+      {
+        headers: {
+          apikey: env.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+        },
+      }
+    );
+    if (!r.ok) {
+      res.status(502).json({ error: "supabase_query_failed", requestId: req.requestId });
+      return;
+    }
+    const rows = (await r.json()) as Array<{ id: string }>;
+    if (!rows[0]) {
+      res.status(404).json({ error: "not_found", message: "Verified event not found.", requestId: req.requestId });
+      return;
+    }
+
+    const srcRes = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/event_source_links?event_id=eq.${encodeURIComponent(
+        rows[0].id
+      )}&select=id,source_url,discovered_via,raw_snippet,discovered_at`,
+      {
+        headers: {
+          apikey: env.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+        },
+      }
+    );
+    const sources = srcRes.ok ? ((await srcRes.json()) as unknown[]) : [];
+    res.json({ event: rows[0], sources, requestId: req.requestId });
+  } catch {
+    res.status(502).json({ error: "supabase_unreachable", requestId: req.requestId });
+  }
+});
+
+/**
+ * GET /api/v1/admin/events/queue
+ * platform_admin ONLY: lists pending / needs_review events with advisory evidence.
+ */
+v1Router.get("/admin/events/queue", requireAuth, requireRole("platform_admin"), async (req, res) => {
+  try {
+    const r = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/events?verification_status=in.(pending,needs_review)&select=id,slug,title,organizer_name,canonical_url,registration_deadline,lifecycle_status,verification_status,credibility_score,credibility_evidence,summary,created_at&order=created_at.desc&limit=50`,
+      { headers: serviceHeaders() }
+    );
+    if (!r.ok) {
+      res.status(502).json({ error: "queue_fetch_failed", requestId: req.requestId });
+      return;
+    }
+    const items = (await r.json()) as unknown[];
+    res.json({ count: items.length, items, requestId: req.requestId });
+  } catch {
+    res.status(502).json({ error: "supabase_unreachable", requestId: req.requestId });
+  }
+});
+
+/**
+ * POST /api/v1/admin/verify/batch
+ * platform_admin ONLY: manual batched Gemini advisory credibility check.
+ * Never runs automatically or on page visits; zero Tavily calls.
+ */
+v1Router.post("/admin/verify/batch", requireAuth, requireRole("platform_admin"), async (req, res) => {
+  const parsed = verifyBatchSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: "validation_error", requestId: req.requestId });
+    return;
+  }
+
+  try {
+    const r = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/events?verification_status=eq.pending&select=id,title,organizer_name,canonical_url,registration_deadline,lifecycle_status,summary&order=created_at.asc&limit=${parsed.data.limit}`,
+      { headers: serviceHeaders() }
+    );
+    if (!r.ok) {
+      res.status(502).json({ error: "pending_fetch_failed", requestId: req.requestId });
+      return;
+    }
+    const events = (await r.json()) as EventForVerification[];
+    const result = await verifyPendingBatch({
+      events,
+      actorId: req.user!.id,
+      cacheOnly: parsed.data.cacheOnly,
+    });
+    res.json({ ...result, requestId: req.requestId });
+  } catch (err) {
+    const code = err instanceof Error ? err.message : "verification_failed";
+    const status =
+      code === "gemini_budget_exceeded"
+        ? 429
+        : code === "cache_miss_only_mode"
+          ? 404
+          : code === "gemini_not_configured"
+            ? 503
+            : 502;
+    res.status(status).json({ error: code, message: "Verification batch failed.", requestId: req.requestId });
+  }
+});
+
+/**
+ * POST /api/v1/admin/events/:id/review
+ * platform_admin ONLY: final human moderation decision + immutable event_reviews audit log.
+ */
+v1Router.post(
+  "/admin/events/:id/review",
+  requireAuth,
+  requireRole("platform_admin"),
+  async (req, res) => {
+    const parsed = moderationDecisionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "validation_error",
+        message: "Provide valid decision and notes (5–500 chars).",
+        details: parsed.error.flatten().fieldErrors,
+        requestId: req.requestId,
+      });
+      return;
+    }
+
+    const eventId = String(req.params.id).trim();
+    try {
+      const existingRes = await fetch(
+        `${env.SUPABASE_URL}/rest/v1/events?id=eq.${encodeURIComponent(
+          eventId
+        )}&select=id,verification_status,credibility_evidence&limit=1`,
+        { headers: serviceHeaders() }
+      );
+      const existing = existingRes.ok
+        ? ((await existingRes.json()) as Array<{
+            id: string;
+            verification_status: string;
+            credibility_evidence: unknown;
+          }>)
+        : [];
+      if (!existing[0]) {
+        res.status(404).json({ error: "not_found", message: "Event not found.", requestId: req.requestId });
+        return;
+      }
+
+      const prevStatus = existing[0].verification_status;
+      const updateRes = await fetch(
+        `${env.SUPABASE_URL}/rest/v1/events?id=eq.${encodeURIComponent(eventId)}`,
+        {
+          method: "PATCH",
+          headers: { ...serviceHeaders(), Prefer: "return=representation" },
+          body: JSON.stringify({ verification_status: parsed.data.decision }),
+        }
+      );
+      if (!updateRes.ok) {
+        res.status(502).json({ error: "moderation_update_failed", requestId: req.requestId });
+        return;
+      }
+
+      const reviewRes = await fetch(`${env.SUPABASE_URL}/rest/v1/event_reviews`, {
+        method: "POST",
+        headers: { ...serviceHeaders(), Prefer: "return=representation" },
+        body: JSON.stringify({
+          event_id: eventId,
+          reviewer_id: req.user!.id,
+          previous_status: prevStatus,
+          new_status: parsed.data.decision,
+          notes: parsed.data.notes,
+          evidence_checked: existing[0].credibility_evidence ?? {},
+        }),
+      });
+      const reviewRows = reviewRes.ok ? ((await reviewRes.json()) as unknown[]) : [];
+      res.json({
+        eventId,
+        previousStatus: prevStatus,
+        newStatus: parsed.data.decision,
+        review: reviewRows[0] ?? null,
+        requestId: req.requestId,
+      });
+    } catch {
+      res.status(502).json({ error: "supabase_unreachable", requestId: req.requestId });
+    }
+  }
+);
+
+/**
+ * GET /api/v1/admin/reviews
+ * platform_admin ONLY: reads immutable event_reviews audit trail.
+ */
+v1Router.get("/admin/reviews", requireAuth, requireRole("platform_admin"), async (req, res) => {
+  try {
+    const r = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/event_reviews?select=id,event_id,reviewer_id,previous_status,new_status,notes,created_at&order=created_at.desc&limit=50`,
+      { headers: serviceHeaders() }
+    );
+    if (!r.ok) {
+      res.status(502).json({ error: "reviews_fetch_failed", requestId: req.requestId });
+      return;
+    }
+    const items = (await r.json()) as unknown[];
+    res.json({ count: items.length, items, requestId: req.requestId });
+  } catch {
+    res.status(502).json({ error: "supabase_unreachable", requestId: req.requestId });
   }
 });
 

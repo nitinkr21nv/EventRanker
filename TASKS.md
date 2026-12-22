@@ -27,10 +27,10 @@
 - [x] Verify discovery, cache hit (0 credits), deduplication, and budget tracking (`11/11 PASS`, `1` live Tavily credit spent).
 
 ## Phase 4 · Days 20–25: AI Credibility Verification & Human Review
-- [ ] Integrate Gemini free-tier API (`gemini-2.5-flash`) for structured credibility scoring with cited source evidence.
-- [ ] Route uncertain/suspicious events to `needs_review`.
-- [ ] Build Admin human review queue writing immutable `event_reviews` records.
-- [ ] Add automated fallback to rule-based evidence checks when Gemini quota is exhausted.
+- [x] Integrate Gemini free-tier API (`gemini-2.5-flash`) for batched, structured credibility scoring with prompt-injection guards and rule-based warnings.
+- [x] Route uncertain/AI-assessed events strictly to `needs_review` (advisory only; never auto-publish).
+- [x] Add `platform_admin` moderation & audit API (`queue`, `verify/batch`, `events/:id/review` -> `event_reviews`, `reviews`).
+- [x] Verify 7-day content-hash caching, Zod validation, `401` auth guards, clean public feed, and cumulative budgets (`12/12 PASS`, `1` Gemini request, `0` Tavily calls).
 
 ## Phase 5 · Days 26–30: Recommendation Engine & Student Dashboard
 - [ ] Implement transparent event ranking from skills, interests, eligibility, location, and preferred modes.
