@@ -308,15 +308,29 @@ export function EventDetailPage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0 mt-2 sm:mt-0">
-                      <StatusTag tone="neutral">Tier {src.trustTier}</StatusTag>
-                      <span
-                        className="inline-flex items-center gap-1 text-[12.5px]"
-                        style={{ color: "var(--ink-muted)" }}
-                        title="Placeholder URL in demo fixture"
-                      >
-                        Demo URL
-                        <ExternalLink size={13} aria-hidden="true" />
-                      </span>
+                      {event.isDemo ? (
+                        <>
+                          <StatusTag tone="neutral">Tier {src.trustTier}</StatusTag>
+                          <span
+                            className="inline-flex items-center gap-1 text-[12.5px]"
+                            style={{ color: "var(--ink-muted)" }}
+                            title="Placeholder URL in demo fixture"
+                          >
+                            Demo URL
+                            <ExternalLink size={13} aria-hidden="true" />
+                          </span>
+                        </>
+                      ) : (
+                        <a
+                          href={src.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="er-btn-outline text-[12.5px] py-1.5 px-3 inline-flex items-center gap-1.5"
+                        >
+                          Official page
+                          <ExternalLink size={13} aria-hidden="true" />
+                        </a>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -340,7 +354,9 @@ export function EventDetailPage() {
               </div>
               {relatedTeams.length === 0 ? (
                 <p className="mt-3 text-[14.5px]" style={{ color: "var(--ink-secondary)" }}>
-                  No demo team posts for this event yet. Create one inside the Student dashboard.
+                  {event.isDemo
+                    ? "No demo team posts for this event yet. Create one inside the Student dashboard."
+                    : "No team posts for this event yet. Create one inside the Student dashboard."}
                 </p>
               ) : (
                 <div className="mt-4 space-y-3">
@@ -427,7 +443,7 @@ export function EventDetailPage() {
                       onClick={handleApply}
                       className="er-btn-forest w-full"
                     >
-                      Track demo application
+                      {event.isDemo ? "Track demo application" : "Track application"}
                     </button>
                   </>
                 ) : (
@@ -439,7 +455,9 @@ export function EventDetailPage() {
 
                 {appliedToast && (
                   <p className="text-[13px]" style={{ color: "var(--status-verified)" }}>
-                    Added to Student dashboard Applications tab (local demo state).
+                    {event.isDemo
+                      ? "Added to Student dashboard Applications tab (local demo state)."
+                      : "Saved to your workspace Applications tab."}
                   </p>
                 )}
 

@@ -37,26 +37,6 @@ export function Layout({ children }: { children: ReactNode }) {
         Skip to main content
       </a>
 
-      {/* Honest demo banner */}
-      <div
-        className="relative z-30 text-[12.5px] py-1.5"
-        style={{
-          backgroundColor: "var(--bg-forest-deep)",
-          color: "var(--ink-on-forest-muted)",
-          borderBottom: "1px solid var(--line-forest)",
-        }}
-      >
-        <div className="er-container flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <span>
-            Offline demo preview — event listings and dashboard records are clearly labeled demo
-            fixtures (<code className="er-mono">is_demo = true</code>).
-          </span>
-          <span className="er-mono text-[11.5px]" style={{ color: "var(--accent-lime)" }}>
-            Tavily / Gemini manual-only · 0 calls on page load
-          </span>
-        </div>
-      </div>
-
       {/* Header */}
       <header
         className="relative z-30"

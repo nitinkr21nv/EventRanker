@@ -1,9 +1,9 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Current Phase:** **Phase 11B — FINAL PUBLICATION COMPLETE (6 Live Verified Events Published; Stopped Before Phase 11C)**
+**Current Phase:** **Phase 11C — Final Production Polish & Submission Readiness (COMPLETE)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
-**Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
+**Live Public Catalog:** **6 manually verified, currently open Indian college hackathons** (`verification_status = 'verified'`, `credibility_score = null`).
 
 ## Live Deployment Links (Verified)
 - **GitHub:** https://github.com/nitinkr21nv/EventRanker (`main`, zero `.env`/secret files committed)
@@ -301,6 +301,16 @@
   - **Event Detail UI fixes** (`frontend/src/pages/EventDetailPage.tsx`): live `live source` badge (replaces hardcoded `is_demo = true`), renders manual verification evidence (`fee_note`, `organizer_verified`, `verified_at`), and falls back to `canonical_url` under Source links.
   - **Live Browser & API Verification:** `GET https://eventranker-api.onrender.com/api/v1/events` returns `200`, `source=supabase_rls`, `count=6`; live `https://eventranker.vercel.app/discover` renders all 6 live events and `"INNERVE"` search filters to `1 of 6`.
 - **Status:** **Phase 11B COMPLETE.** Stopped before Phase 11C.
+
+## Phase 11C Completed (Final Production Polish & Submission Readiness)
+- **Global Banner Removed (`frontend/src/components/Layout.tsx`):** completely deleted the top dark development/demo/API notice banner without replacing it with another global banner. Verification and demo labels remain strictly where contextually relevant.
+- **Live Event Detail Copy Polished (`frontend/src/pages/EventDetailPage.tsx`):** live verified events now display clickable **"Official page"** links (instead of `"Demo URL"`), **"Track application"** (instead of `"Track demo application"`), and clean team-post copy, while keeping demo wording exclusively for `is_demo = true` fixtures.
+- **Complete Submission Documentation Added:**
+  - [docs/API.md](docs/API.md): complete REST API reference for all public, auth, discovery, verification, ranking, assistant, student, college, organizer, and admin routes.
+  - [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md): project report, iterative/Agile SDLC documentation, architecture summary, test report matrix, user guide, and live demonstration guide.
+  - [README.md](README.md): refreshed professionally with live links, feature summary, clean structure, and docs index.
+- **API Spend in Phase 11C:** **`0` Tavily calls, `0` Gemini calls** (cumulative: `Tavily = 3/100`, `Gemini = 2/10`).
+- **Status:** **SUBMISSION READY.** All core engineering, security, deployment, curation, documentation, and verification milestones complete.
 
 ## 3. Feature Readiness Matrix
 | Area | Status | Notes |

@@ -1,58 +1,71 @@
 # EventRanker
 
-AI-powered hackathon discovery, verification, recommendation, and college participation management platform (40-day OJT project).
+Full-stack hackathon discovery, credibility verification, personalized recommendation, and college participation management platform.
 
-## Live Links (Verified)
+## Production Links
+- **Frontend (Vercel):** https://eventranker.vercel.app
+- **Backend API (Render):** https://eventranker-api.onrender.com
+  - Health Check: https://eventranker-api.onrender.com/api/health
+  - Public Verified Events (RLS): https://eventranker-api.onrender.com/api/v1/events
 - **GitHub Repository:** https://github.com/nitinkr21nv/EventRanker
-- **Frontend (Vercel Production):** https://eventranker.vercel.app
-- **Backend API (Render Free Tier):** https://eventranker-api.onrender.com
-  - Health check: https://eventranker-api.onrender.com/api/health
-  - Public verified events (RLS, **6 live open Indian hackathons**): https://eventranker-api.onrender.com/api/v1/events
 
-Both **Vercel** and **Render** auto-deploy on pushes to `main` (`render.yaml` Blueprint + Vercel Git integration).
+Both **Vercel** (`vercel.json`) and **Render** (`render.yaml`) auto-deploy from the `main` branch.
+
+## Key Features
+- **3D Opportunity Journey Landing Page:** Lazy-loaded Three.js & GSAP experience with adaptive resolution, reduced-motion support, and static SVG fallback.
+- **Verified Opportunity Discovery:** Live catalog backed by Supabase PostgreSQL RLS with search, mode/lifecycle/verification filters, source attribution, and canonical URL deduplication.
+- **Evidence-Based Credibility & Moderation:** Deterministic rule checks, manual verification workflow, advisory Gemini scoring (`gemini-2.5-flash`) with prompt-injection guards, Zod schema validation, and immutable moderation audit logs.
+- **Deterministic Recommendations & Grounded Assistant:** Profile-based `EventRank Score` (`0–100`), explicit eligibility states (`eligible`, `ineligible`, `insufficient_information`), automatic exclusion of expired/closed events, comparison view, and retrieval-grounded Q&A (`0` AI calls on page load).
+- **Four Role-Isolated Workspaces:**
+  - **Student (`/student`):** Recommendations, bookmarks, applications, team finder, achievements, notices, leave requests, and private **2 MB** certificate storage (`120s` signed URLs).
+  - **College Admin (`/college`):** Same-college student authorization, notices, approval decisions, and participation analytics.
+  - **Organizer (`/organizer`):** Event submission (`pending` only), editing (re-verification trigger on verified changes), and moderation history.
+  - **Platform Admin (`/admin`):** Verification queue, moderation actions, audit trail, and atomic API budget monitoring.
 
 ## Tech Stack
-- **Frontend:** React 18, TypeScript, Vite 6, Tailwind CSS v4, GSAP, Three.js (lazy-loaded 3D Opportunity Journey), Lucide React
+- **Frontend:** React 18, TypeScript, Vite 6, Tailwind CSS v4, GSAP, Three.js, Lucide React
 - **Backend:** Node.js, Express 4, TypeScript, Helmet, CORS, Zod, rate limiter, Supabase JWT/RBAC middleware
-- **Database & Auth:** Supabase PostgreSQL (17 tables, RLS enabled, 36 policies), Supabase Auth, Private Storage (`certificates`, max **2 MB**)
-- **Planned AI & Discovery (free-tier, server-side only):** Tavily Search API, Gemini API (`gemini-2.5-flash`)
+- **Database & Storage:** Supabase PostgreSQL (17 tables, 36 RLS policies, guard triggers), Supabase Auth, Private Storage (`certificates`, max 2 MB)
+- **Discovery & AI (server-side, manual-only):** Tavily Search API, Gemini API (`gemini-2.5-flash`)
 
 ## Project Structure
-```
+```text
 EventRanker/
 ├── vercel.json                # Root Vercel monorepo config (builds frontend -> frontend/dist)
-├── frontend/                  # Vite + React + TypeScript UI (Vercel)
-│   └── vercel.json            # SPA fallback rewrites & security headers
-├── backend/                   # Express + TypeScript API (Render)
-├── supabase/migrations/       # 0001_initial_schema.sql + 0002_auth_profiles_and_roles.sql
 ├── render.yaml                # Render free-tier Blueprint (autoDeploy from main)
+├── frontend/                  # React + TypeScript + Vite UI
+├── backend/                   # Express + TypeScript API
+├── supabase/migrations/       # 0001_initial_schema.sql, 0002_auth_profiles_and_roles.sql
 ├── docs/
-│   ├── ARCHITECTURE.md        # API, RBAC, lifecycle, retention, dedup, budgets
-│   └── DESIGN.md              # Hallmark palette, type, motion rules
+│   ├── ARCHITECTURE.md        # System architecture, DB schema, RLS, retention, budgets
+│   ├── API.md                 # Complete REST API reference
+│   ├── DESIGN.md              # Visual identity, typography, motion tokens
+│   └── PROJECT_REPORT.md      # Project report, SDLC, test report, user & demo guides
 ├── AGENTS.md                  # Engineering & security contract
-├── STATE.md                   # Live deployment & audit status
-├── TASKS.md                   # 40-day OJT journal roadmap
+├── STATE.md                   # Production status & audit log
 └── .env.example               # Environment variables template (no secrets)
 ```
 
 ## Local Setup
-1. Install dependencies (uses `pnpm` store on `D:`):
+1. Install dependencies (uses `pnpm` workspace):
    ```powershell
    pnpm install
    ```
-2. Copy `.env.example` to `backend/.env` and configure `frontend/.env` with **public `VITE_*` variables only** (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL`).
+2. Copy `.env.example` to `backend/.env` and configure `frontend/.env` with public `VITE_*` variables only (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_BASE_URL`). Never commit `.env` files or expose server secrets to the browser.
 3. Run development servers:
    ```powershell
    pnpm dev
    ```
-   - Frontend: `http://localhost:5173`
-   - Backend health: `http://localhost:4000/api/health`
-4. Build & typecheck:
+4. Verify types and production builds:
    ```powershell
    pnpm typecheck
    pnpm build
    ```
 
-## Current Status & Remaining Phases
-- **Completed:** Database schema + RLS + private 2 MB bucket, 3D Opportunity Journey landing page, responsive dashboards (demo fixtures with `localStorage` persistence), backend `/api/health` + `/api/v1/events` + JWT/RBAC middleware + rate limiter, GitHub repo push, live Vercel frontend, and live Render backend connected via CORS & `VITE_API_BASE_URL`.
-- **Remaining:** Live `@supabase/supabase-js` Auth UI, Tavily `/api/v1/discovery` + cache/budget guards, Gemini credibility scoring & moderation API, and Postgres-backed CRUD for student/college/certificate signed URLs.
+## Documentation
+- [Architecture & Database Schema](docs/ARCHITECTURE.md)
+- [REST API Reference](docs/API.md)
+- [Project Report, SDLC, Test Report & Demo Guide](docs/PROJECT_REPORT.md)
+- [Design System](docs/DESIGN.md)
+- [Project State](STATE.md)
+
