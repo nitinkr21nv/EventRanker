@@ -14,8 +14,13 @@ import {
   type RankingEvent,
   type RankingProfile,
 } from "../../services/rankingEngine.js";
+import { studentRouter } from "./student.js";
+import { collegeRouter } from "./college.js";
 
 export const v1Router = Router();
+
+v1Router.use(studentRouter);
+v1Router.use(collegeRouter);
 
 const assistantQuerySchema = z.object({
   question: z.string().trim().min(3).max(300),

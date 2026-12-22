@@ -37,7 +37,8 @@
 - [x] Implement deterministic `EventRank Score` (`0..100`), eligibility checker (`eligible` / `ineligible` / `insufficient_information`), and local grounded assistant (`rankingEngine.ts`).
 - [x] Add `GET /api/v1/recommendations` and `POST /api/v1/assistant/query` (`0` AI calls).
 - [x] Verify ranking, eligibility, grounded assistant, auth guards, and zero new API spend (`10/10 PASS`).
-- [ ] Wire live Postgres CRUD for bookmarks, applications, team finder, achievements, and private 2 MB certificate signed URLs (Phase 7).
+- [x] Wire live Postgres CRUD for bookmarks, applications, team finder, achievements, college notices/approvals, and private 2 MB certificate upload/signed URLs (Phase 7, `11/11 PASS`).
+- [x] Connect `EventDetailPage.tsx` to live `GET /api/v1/events/:slug`, add Opportunity Comparison (up to 3), and wire Grounded Assistant in `StudentDashboard.tsx`.
 
 ## Phase 6 · Days 31–35: College & Admin Dashboards
 - [ ] Build College dashboard: authorized student roster, publish college hackathons, send notices, approve/reject hackathon & leave requests.

@@ -1,7 +1,7 @@
 # EventRanker — Project State & Production-Readiness Audit
 
 **Last Updated:** 2026-12-22
-**Current Phase:** **Phase 6 — Personalized EventRank Score, Eligibility Engine & Admin Moderation UI (Complete & Verified 10/10)**
+**Current Phase:** **Phase 7 — Live Student & College CRUD, Private Certificates & Comparison (Complete & Verified 11/11)**
 **Deployment Status:** **ALL LIVE** — GitHub (`main` auto-deploy) · Vercel Frontend · Render Free Backend · Supabase PostgreSQL/RLS
 **Runtime Mode:** `demo-offline` (`DEMO_MODE=true`; clearly labeled demo fixtures).
 
@@ -140,6 +140,25 @@
   - Grounded assistant (cited matches + honest empty-DB response): **2/2 PASS**.
   - Auth guards (`/api/v1/recommendations` & `/api/v1/assistant/query` -> `401` without JWT): **2/2 PASS**.
   - Budget verification (`tavily=1/100`, `gemini=1/10`): **1/1 PASS**.
+  - `pnpm typecheck` & `pnpm build`: **PASS**.
+
+## Phase 7 Completed (Student/College Live CRUD, Private Certificates, Comparison & Grounded Assistant)
+- **Zero External API Spend in Phase 7:**
+  - **Tavily:** `0` calls (cumulative **`1/100`** dev ceiling; **`999/1000`** total plan remaining).
+  - **Gemini:** `0` calls (cumulative **`1/10`** dev ceiling; **`9/10`** remaining).
+- **Backend Live CRUD Routers Added:**
+  - `backend/src/routes/v1/student.ts`: bookmarks, participations, team finder + join, achievements, student approvals, and private certificates (strict **2 MB** cap, PDF/PNG/JPEG whitelist, SHA-256 checksum, owner path check, 120s signed URLs).
+  - `backend/src/routes/v1/college.ts`: student roster & authorization, college notices, and approval workflows (same-college RLS enforced).
+- **Frontend Integrations:**
+  - `frontend/src/pages/EventDetailPage.tsx`: connected to live `GET /api/v1/events/:slug` (credibility score, advisory evidence, warnings, source links), preserving demo fallback.
+  - `frontend/src/components/student/ComparisonAndAssistant.tsx` + `frontend/src/pages/StudentDashboard.tsx`: Opportunity Comparison (up to 3 events) + Grounded Assistant (`POST /api/v1/assistant/query`, `0` AI calls).
+- **Phase 7 Test Results (`11/11 PASS`, all temp rows/users cleaned up):**
+  - 9 new Student/College endpoints fail closed without JWT (`401`): **PASS**.
+  - Certificate `> 2 MB` (`400`), disallowed MIME (`400`), cross-user spoofed path (`403`), valid PDF signed upload URL: **4/4 PASS**.
+  - Bookmarks CRUD & participation create with cross-student isolation (`A=1, B=0`): **PASS**.
+  - Student blocked from `GET /api/v1/college/students` (`403`): **PASS**.
+  - Team finder create & join request: **PASS**.
+  - Zero new API spend (`tavily=1/100`, `gemini=1/10`): **PASS**.
   - `pnpm typecheck` & `pnpm build`: **PASS**.
 
 ## 3. Feature Readiness Matrix

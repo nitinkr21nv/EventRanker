@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -13,8 +13,46 @@ import {
   formatLifecycleLabel,
   formatModeLabel,
   formatVerificationLabel,
+  type EventLifecycle,
+  type EventMode,
+  type VerificationStatus,
 } from "../data/demoData";
 import { EmptyState, ScoreMeter, StatusTag, verificationTone } from "../components/UIPrimitives";
+
+interface LiveDetailPayload {
+  event: {
+    id: string;
+    slug: string;
+    title: string;
+    organizer_name: string;
+    canonical_url?: string;
+    summary: string;
+    description?: string;
+    mode: EventMode;
+    location: string | null;
+    registration_deadline: string | null;
+    starts_at?: string | null;
+    ends_at?: string | null;
+    lifecycle_status: EventLifecycle;
+    verification_status: VerificationStatus;
+    credibility_score: number | null;
+    credibility_evidence?: {
+      confidence?: string;
+      explanation?: string;
+      evidence_references?: string[];
+      warning_indicators?: string[];
+    };
+    is_demo?: boolean;
+  };
+  sources: Array<{
+    id: string;
+    source_url: string;
+    discovered_via: string;
+    raw_snippet?: string;
+  }>;
+}
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
 
 export function EventDetailPage() {
   const { slug } = useParams();
@@ -22,8 +60,78 @@ export function EventDetailPage() {
     useDemoState();
   const [teamName, setTeamName] = useState("");
   const [appliedToast, setAppliedToast] = useState(false);
+  const [liveDetail, setLiveDetail] = useState<LiveDetailPayload | null>(null);
 
-  const event = events.find((e) => e.slug === slug);
+  const demoEvent = events.find((e) => e.slug === slug);
+
+  useEffect(() => {
+    if (!API_BASE || !slug || demoEvent) {
+      setLiveDetail(null);
+      return;
+    }
+    let active = true;
+    fetch(`${API_BASE}/api/v1/events/${encodeURIComponent(slug)}`, {
+      signal: AbortSignal.timeout(10000),
+    })
+      .then(async (r) => {
+        if (!r.ok) return;
+        const json = (await r.json()) as LiveDetailPayload;
+        if (active && json.event) setLiveDetail(json);
+      })
+      .catch(() => {
+        // Leave null -> honest Not Found state
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug, demoEvent]);
+
+  const event =
+    demoEvent ??
+    (liveDetail
+      ? {
+          id: liveDetail.event.id,
+          slug: liveDetail.event.slug,
+          title: liveDetail.event.title,
+          organizer: liveDetail.event.organizer_name,
+          summary: liveDetail.event.summary,
+          description: liveDetail.event.description || liveDetail.event.summary,
+          mode: liveDetail.event.mode,
+          location: liveDetail.event.location ?? "Remote / Check source",
+          registrationDeadline: liveDetail.event.registration_deadline
+            ? liveDetail.event.registration_deadline.slice(0, 10)
+            : "Not specified in source",
+          startsAt: liveDetail.event.starts_at ? liveDetail.event.starts_at.slice(0, 10) : "TBD",
+          endsAt: liveDetail.event.ends_at ? liveDetail.event.ends_at.slice(0, 10) : "TBD",
+          teamSizeMin: 1,
+          teamSizeMax: 4,
+          eligibility: "Verify eligibility criteria on the official source page.",
+          prizeNote: "Check official source",
+          tags: [],
+          requiredSkills: [],
+          lifecycle: liveDetail.event.lifecycle_status,
+          verification: liveDetail.event.verification_status,
+          credibilityScore: liveDetail.event.credibility_score,
+          credibilityNotes: [
+            ...(liveDetail.event.credibility_evidence?.explanation
+              ? [liveDetail.event.credibility_evidence.explanation]
+              : []),
+            ...(liveDetail.event.credibility_evidence?.evidence_references ?? []),
+            ...(liveDetail.event.credibility_evidence?.warning_indicators ?? []).map(
+              (w) => `Warning: ${w}`
+            ),
+          ],
+          sources: (liveDetail.sources ?? []).map((s) => ({
+            id: s.id,
+            platform: s.discovered_via,
+            url: s.source_url,
+            snippet: s.raw_snippet ?? "",
+            trustTier: 4,
+            discoveredVia: "tavily" as const,
+          })),
+          isDemo: Boolean(liveDetail.event.is_demo),
+        }
+      : undefined);
 
   if (!event) {
     return (

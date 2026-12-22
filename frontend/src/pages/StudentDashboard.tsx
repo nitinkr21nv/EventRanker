@@ -10,6 +10,10 @@ import {
   formatLifecycleLabel,
   formatModeLabel,
 } from "../data/demoData";
+import {
+  GroundedAssistantBox,
+  OpportunityComparison,
+} from "../components/student/ComparisonAndAssistant";
 
 export function StudentDashboard() {
   const {
@@ -63,6 +67,7 @@ export function StudentDashboard() {
         { id: "applications", label: "Applications", count: participations.length },
         { id: "bookmarks", label: "Bookmarks", count: savedEvents.length },
         { id: "teams", label: "Team finder", count: teamPosts.length },
+        { id: "compare", label: "Compare (up to 3)" },
         { id: "achievements", label: "Achievements", count: INITIAL_ACHIEVEMENTS.length },
         { id: "certificates", label: "Certificates", count: INITIAL_CERTIFICATES.length },
       ]}
@@ -135,6 +140,8 @@ export function StudentDashboard() {
               </div>
             ))}
           </div>
+
+          <GroundedAssistantBox />
 
           <div>
             <h2 className="text-[1.6rem] mb-3">College notices</h2>
@@ -390,6 +397,9 @@ export function StudentDashboard() {
           </div>
         </div>
       )}
+
+      {/* Compare up to 3 events */}
+      {tab === "compare" && <OpportunityComparison events={events} />}
 
       {/* Achievements */}
       {tab === "achievements" && (
